@@ -72,12 +72,20 @@ header button { padding: 7px 11px; font-size: 13px; border-radius: 999px; }
 #xr[hidden], #mode3d[hidden] { display: none; }
 header button.loading { opacity: .85; cursor: progress; }
 header button.loading::before { content: ""; display: inline-block; width: .95em; height: .95em; margin: 0 .45em -.15em 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin3d .8s linear infinite; }
-/* スクリーンと同じ見せ方の3D。そのページの写真がそろったら、カードの代わりに出す（カードは透明にして、タップはそのまま受ける） */
-#screen3d { position: relative; min-height: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+/* 参加者ページの標準の見せ方：スクリーンと同じ3D。カードは WebGL が使えない端末などのときだけ（.cardfb）。
+   ふだんのカードは透明で、ページ送りのタップだけを受ける */
+#screen3d { position: relative; min-height: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
 #screen3d canvas { position: absolute; inset: 0; display: block; }
 .scr #screen3d { opacity: 1; }
-#card .card { transition: opacity .4s ease; }
-.scr #card .card { opacity: 0; }
+#card .card { opacity: 0; transition: opacity .4s ease; }
+.cardfb #card .card { opacity: 1; }
+/* 3Dの部品が届くまで：真ん中に回る輪だけ */
+#main::after { content: ""; position: absolute; left: 50%; top: 45%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 3px solid var(--sub); border-right-color: transparent; border-radius: 50%; animation: spin3d .8s linear infinite; pointer-events: none; opacity: .7; }
+.scr #main::after, .cardfb #main::after, .replay #main::after { display: none; }
+/* 3Dで見る：指で見回すので、3Dの画面がタップを受ける（ページ送りは下のボタン） */
+.look #screen3d { pointer-events: auto; touch-action: none; }
+.look #card { pointer-events: none; }
+#mode3d[aria-pressed="true"] { background: var(--teal); color: #0b1020; border-color: var(--teal); }
 .is3d #screen3d { visibility: hidden; }
 /* 録画の再体験 */
 #rbar { display: none; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 4px 16px 6px; }
@@ -95,7 +103,7 @@ header button.loading::before { content: ""; display: inline-block; width: .95em
 </style>
 </head>
 <body>
-<header><span>XR Kaigi 2026</span><span class="tools"><button id="xr" hidden>空間で見る</button><button id="mode3d" hidden>3Dで見る</button><span id="tag"></span></span></header>
+<header><span>XR Kaigi 2026</span><span class="tools"><button id="mode3d" hidden>3Dで見る</button><span id="tag"></span></span></header>
 <div id="main">
   <section id="screen3d" aria-hidden="true"></section>
   <section id="card" aria-live="polite"></section>

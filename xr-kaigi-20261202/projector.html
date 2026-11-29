@@ -62,11 +62,10 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; }
 #feed { display: none; flex: 1; min-height: 0; flex-direction: column; }
 .has-feed #feed { display: flex; }
 #feed h3 { margin: 0; padding: 14px 18px 8px; font-size: 18px; color: var(--sub); font-weight: 700; }
-#feed ul { list-style: none; margin: 0; padding: 0 12px 12px; overflow-y: auto; flex: 1; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; }
+#feed ul { list-style: none; margin: 0; padding: 0 12px 12px; overflow: hidden; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }   /* 一番下から積み、上は切れてよい */
 .post { flex: none; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.05); animation: rise .6s ease; }
 .post .who b { color: var(--teal); margin-right: 8px; font-size: 16px; } .post .who span { color: var(--sub); font-size: 13px; }
 .post p { margin: 6px 0 0; font-size: clamp(16px, 1.15vw, 21px); line-height: 1.45; }
-.post img { width: 100%; border-radius: 10px; margin-top: 8px; }
 @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
 
 /* ---- Aura ミラー */
