@@ -103,7 +103,7 @@ footer { border-top: 1px solid var(--line); position: relative; z-index: 2; back
       <button data-act="cam"></button>
       <button data-act="rec" aria-pressed="false">録画する</button>
       <select id="cam-select" aria-label="カメラ"></select>
-      <span id="person-adj" hidden>姿の位置：<button data-act="pa-left">←</button><button data-act="pa-right">→</button><button data-act="pa-up">↑</button><button data-act="pa-down">↓</button><button data-act="pa-big">大</button><button data-act="pa-small">小</button><button data-act="pa-reset">戻す</button></span>
+      <span id="person-adj" hidden>姿の位置：<button data-act="pa-left">←</button><button data-act="pa-right">→</button><button data-act="pa-up">↑</button><button data-act="pa-down">↓</button><button data-act="pa-big">大</button><button data-act="pa-small">小</button><button data-act="pa-reset">戻す</button><button data-act="pa-guide" title="Auraの指先と頭の位置に点を出します。映像の指先と点が重なるように合わせます">合わせる点</button></span>
     </div>
     <div class="status">
       <span id="st-proj"></span><span id="st-aura"></span><span id="st-sync"></span><span id="st-x"></span><span id="st-cam"></span><span id="st-rec" hidden></span>
@@ -115,8 +115,8 @@ footer { border-top: 1px solid var(--line); position: relative; z-index: 2; back
 <div id="screens" hidden><div class="box"><h2>投影画面を選ぶ</h2><p class="msg"></p><ul></ul><button data-act="close-screens">閉じる</button></div></div>
 <button id="fs-hint" class="primary" data-act="fs" hidden>この画面も全画面にする</button>
 <button id="fs-proj" class="primary" data-act="fs-proj" hidden>スクリーンを全画面にする（Enter）</button>
-<script src="content.js" charset="utf-8"></script>
-<script src="content.local.js" charset="utf-8"></script>
+<script src="content.js?v=202611290737" charset="utf-8"></script>
+<script src="content.local.js?v=202611290737" charset="utf-8"></script>
 <script>
   // 確認用の小さな投影：スクリーンと同じ縦横比で作り、枠の中に全体が収まるように縮める（はみ出さない）
   addEventListener("load", () => {
@@ -131,6 +131,6 @@ footer { border-top: 1px solid var(--line); position: relative; z-index: 2; back
     new ResizeObserver(fit).observe(box); fit();
   });
 </script>
-<script src="build/presenter.js" charset="utf-8"></script>
+<script src="build/presenter.js?v=202611290737" charset="utf-8"></script>
 </body>
 </html>
