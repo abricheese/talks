@@ -17,6 +17,7 @@ body.cover #side { opacity: 0; transition-delay: 0s; } #side { transition: opaci
 #stage { position: relative; overflow: hidden; min-width: 0; }
 #stage .gl { position: absolute; inset: 0; }
 #stage .css3d { pointer-events: none; }
+html, body { touch-action: none; -webkit-user-select: none; user-select: none; }
 
 /* ---- 空間の中の文字（CSS3D、1600×900 の板） */
 .st { width: 1600px; height: 900px; position: relative; opacity: .32; transition: opacity .9s ease, filter .9s ease; filter: blur(1px); }
