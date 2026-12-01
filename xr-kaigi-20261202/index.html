@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612010021"; if (V === "dev" || !window.fetch) return;
+  var V = "202612010042"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -35,6 +35,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .card .event { color: var(--teal); font-weight: 800; letter-spacing: .1em; margin-bottom: 10px; }
 :root { --h1: clamp(26px, 7vw, 54px); }  /* 【大】の大きさ。【中】【小】は content.js の textLevels の比 */
 .card h1 { word-break: auto-phrase; text-wrap: balance; margin: 0 0 18px; font-size: var(--h1); line-height: 1.25; font-weight: 900; transform: translateZ(30px); position: relative; }
+.card h1.lv-title { font-size: calc(var(--h1) * 1.12); }
 .card h1.lv-mid { font-size: max(19px, calc(var(--h1) * var(--lv-mid, .6))); }
 .card h1.lv-small { font-size: max(14px, calc(var(--h1) * var(--lv-small, .4))); }
 .card .ph { display: inline-block; }
@@ -130,8 +131,8 @@ header button.loading::before { content: ""; display: inline-block; width: .95em
   <nav><button id="prev" aria-label="前へ">‹</button><div id="pos"></div><button id="next" aria-label="次へ">›</button></nav>
   <div class="bar"><button id="follow" aria-pressed="true">発表者に追従中</button><button id="save">画像を保存</button><button id="post">Xに投稿</button></div>
 </div>
-<script src="content.js?v=202612010021" charset="utf-8"></script>
-<script src="content.local.js?v=202612010021" charset="utf-8"></script>
-<script src="build/audience.js?v=202612010021" charset="utf-8"></script>
+<script src="content.js?v=202612010042" charset="utf-8"></script>
+<script src="content.local.js?v=202612010042" charset="utf-8"></script>
+<script src="build/audience.js?v=202612010042" charset="utf-8"></script>
 </body>
 </html>
