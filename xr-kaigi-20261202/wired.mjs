@@ -32,6 +32,12 @@ const query = process.env.X_QUERY || "#XRKaigi #XRm鹿児島 -is:retweet";   // 
 const interval = Number(process.env.X_INTERVAL || 15) * 1000;
 const maxPosts = Number(process.env.X_MAX_POSTS || 1500);
 const mock = process.env.X_MOCK === "1";
+// 12/2 本人：古い投稿（昨日など）は出さない。登壇の12:00（日本時間）より前に開いたときは開いた時刻以降、
+// 12:00を過ぎてから開いたときは12:00以降の投稿を出す（会場の事前ネットワークテストでも届くか見られるように）
+const startAt = Date.parse(process.env.X_START || "2026-12-02T12:00:00+09:00");
+const startedAt = Date.now();
+// X の投稿IDは時刻から作られている（snowflake）。時刻をIDに直して「この時刻より後」を比べる
+const idAt = ms => String((BigInt(Math.floor(ms)) - 1288834974657n) << 22n);
 
 export const okOrigin = o => /^https:\/\/abricheese\.github\.io$/.test(o || "") || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || "");
 const cors = req => okOrigin(req.headers.origin)
@@ -54,6 +60,7 @@ async function pull() {
   url.searchParams.set("user.fields", "name,username,profile_image_url");
   url.searchParams.set("media.fields", "url,preview_image_url,type");
   if (newest) url.searchParams.set("since_id", newest);
+  else url.searchParams.set("start_time", new Date(Math.min(startedAt - 30 * 60000, startAt)).toISOString());   // 初回だけ。昨日などは取りに行かない
   try {
     const r = await fetch(url, { headers: { authorization: "Bearer " + token } });
     if (!r.ok) { lastError = "X API " + r.status; return; }
@@ -78,7 +85,7 @@ let mockN = 0;
 function addMock() {
   if (Math.random() < 0.5) return;
   mockN++;
-  posts.push({ id: String(Date.now()) + mockN, name: "テスト" + mockN, user: "test" + mockN, icon: "", text: `（テスト投稿 ${mockN}） #XRKaigi #XRm鹿児島`, image: "" });
+  posts.push({ id: String(BigInt(idAt(Date.now())) + BigInt(mockN)), name: "テスト" + mockN, user: "test" + mockN, icon: "", text: `（テスト投稿 ${mockN}） #XRKaigi #XRm鹿児島`, image: "" });
   newest = posts[posts.length - 1].id;
 }
 
@@ -88,8 +95,11 @@ function feed(req, res) {
   if (!token && !mock) return json(res, 503, { ok: false, error: "X_BEARER_TOKEN がありません" }, req);
   if (!timer) { pull(); timer = setInterval(pull, interval); }
   if (lastError && !posts.length) return json(res, 502, { ok: false, error: lastError }, req);
-  const list = since ? posts.filter(p => BigInt(p.id) > BigInt(since)) : posts.slice(-20);
-  json(res, 200, { ok: true, posts: list, newest: posts.length ? posts[posts.length - 1].id : since, warning: lastError || undefined }, req);
+  // since_id がない＝ページを開いた（読み込み直した）ところ。12:00前ならその時刻、12:00を過ぎていれば12:00から
+  const from = since || idAt(Math.min(Date.now(), startAt));
+  const list = posts.filter(p => BigInt(p.id) > BigInt(from)).slice(-50);
+  const last = posts.length ? posts[posts.length - 1].id : "";
+  json(res, 200, { ok: true, posts: list, newest: last && BigInt(last) > BigInt(from) ? last : from, warning: lastError || undefined }, req);
 }
 
 function json(res, status, body, req) {
