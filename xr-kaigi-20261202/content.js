@@ -314,7 +314,7 @@ window.DECK = {
     },
     {
       id: "p165", no: "25", kind: "shots",
-      title: "外から見ても盛り上がってるらしい",
+      title: "外から見ても盛り上がってるらしい！！",
       screen: ["【中】（見出し）"],
       photo: "2人のXのポストのスクショ（2026/11/27）。載せてよいか2人に確認",
       photos: [{ src: "img/iwaken-post.jpg", ar: 1.183 }, { src: "img/jun-quote.jpg", ar: 0.906 }],
