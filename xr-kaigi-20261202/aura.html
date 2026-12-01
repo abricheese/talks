@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612010718"; if (V === "dev" || !window.fetch) return;
+  var V = "202612010839"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -45,8 +45,8 @@ html, body { margin: 0; height: 100%; background: #070c12; color: var(--ink); fo
   <button id="timer-btn" class="sub">残り時間を計る／止める</button>
   <div class="help">入った場所が舞台の中心、向いている方向が客席になります。文字は客席の頭の上に、スクリーン・台本と残り時間・X投稿の板は手元より少し上の左右に浮かびます。<br>ページ送り：つまんだまま手を左右に15cmほど払って離す（右へ＝次、左へ＝前）。つまむだけでは送りません<br>左の手のひらを顔に向ける：手首にボタン（右手の人差し指で押す）。移動＝板を動かすモード、計る／止める＝残り時間、戻す＝板を最初の位置へ<br>手を上げて文字を指す：文字が光る　握る：今の場所を中心にし直す<br>この画面ではドラッグで見回せます（矢印キーでページ送り）
 </div>
-<script src="content.js?v=202612010718" charset="utf-8"></script>
-<script src="content.local.js?v=202612010718" charset="utf-8"></script>
-<script src="build/aura.js?v=202612010718" charset="utf-8"></script>
+<script src="content.js?v=202612010839" charset="utf-8"></script>
+<script src="content.local.js?v=202612010839" charset="utf-8"></script>
+<script src="build/aura.js?v=202612010839" charset="utf-8"></script>
 </body>
 </html>
