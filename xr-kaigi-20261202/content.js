@@ -45,7 +45,7 @@ window.DECK = {
   // X投稿を拾う手元サーバー（server.mjs）。Macで動かす。
   feedEndpoint: "/api/x",
   // 調整中は、Xが取れないときも見本の投稿を出して位置と大きさを見えるようにする。本番は false（取れないときは欄ごと隠す）
-  xSampleWhenDown: true,
+  xSampleWhenDown: false,
 
   loopSteps: [
     { id: "exp", label: "体験する" },
