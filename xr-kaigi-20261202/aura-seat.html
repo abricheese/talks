@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612010042"; if (V === "dev" || !window.fetch) return;
+  var V = "202612010058"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -44,8 +44,8 @@ html, body { margin: 0; height: 100%; background: #070c12; color: var(--ink); fo
   <div class="row"><button id="prev" class="pg">前のページ</button><button id="next" class="pg">次のページ</button></div>
   <div class="help">入った場所が客席、向いている方向が舞台になります。<br>ページ送り：つまんだまま手を左右に15cmほど払って離す（右へ＝次、左へ＝前）。つまむだけでは送りません<br>手を上げて文字を指す：文字が光る　握る：今の場所と向きで置き直す<br>この画面ではドラッグで見回せます（矢印キーでもページ送り）</div>
 </div>
-<script src="content.js?v=202612010042" charset="utf-8"></script>
-<script src="content.local.js?v=202612010042" charset="utf-8"></script>
-<script src="build/seat.js?v=202612010042" charset="utf-8"></script>
+<script src="content.js?v=202612010058" charset="utf-8"></script>
+<script src="content.local.js?v=202612010058" charset="utf-8"></script>
+<script src="build/seat.js?v=202612010058" charset="utf-8"></script>
 </body>
 </html>
