@@ -317,7 +317,7 @@ window.DECK = {
       title: "外から見ても盛り上がってるらしい",
       screen: ["【中】（見出し）"],
       photo: "2人のXのポストのスクショ（2026/11/27）。載せてよいか2人に確認",
-      photos: [{ src: "img/iwaken-post.jpg" }, { src: "img/jun-quote.jpg" }],
+      photos: [{ src: "img/iwaken-post.jpg", ar: 1.183 }, { src: "img/jun-quote.jpg", ar: 0.906 }],
       photoSlots: 2,                    // 写真がないときに出す仮の枠の数
       talk: ["こういった活動を経て、こんなことを言ってもらえるようになりました。"],
     },
