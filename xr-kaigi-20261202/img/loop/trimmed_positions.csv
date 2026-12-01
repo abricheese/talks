@@ -1,0 +1,10 @@
+layer,x_px,y_px,width_px,height_px,pivot_x_in_crop_px,pivot_y_in_crop_px
+00_orbit_guide,661,301,1078,1078,539,539
+01_experience,1096,204,208,208,104,104
+02_to_learn_create,1281,297,457,446,228,223
+03_learn_create,1628,736,208,208,104,104
+04_to_show,1297,921,446,457,223,228
+05_show,1096,1268,208,208,104,104
+06_to_next_creator,662,937,457,446,228,223
+07_next_creator,564,736,208,208,104,104
+08_return_to_experience,657,302,446,457,223,228
