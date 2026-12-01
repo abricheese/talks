@@ -15,8 +15,10 @@
 
 ```
 cd xr-kaigi-display
-X_BEARER_TOKEN=xxxx node xr-kaigi-20261202/server.mjs
+node xr-kaigi-20261202/server.mjs
 ```
+
+X のトークンは、ホームフォルダの `.xrk-x-token` にトークンだけを1行で保存しておくと自動で読む（リポジトリの外なので公開されない）。環境変数 `X_BEARER_TOKEN` でも渡せる。
 
 1. Chrome（119以降）で `http://localhost:8787/xr-kaigi-20261202/presenter.html` を開き、F で全画面。
 2. 「投影画面を選ぶ」→ スクリーンを選ぶと、そのディスプレイに `projector.html` が全画面で開く。

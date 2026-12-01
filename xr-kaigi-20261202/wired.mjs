@@ -8,7 +8,7 @@
 //   X_MOCK=1 node wired.mjs             X はテスト投稿
 //
 // 環境変数
-//   X_BEARER_TOKEN   X API の Bearer Token（なければ X欄は出ない）
+//   X_BEARER_TOKEN   X API の Bearer Token（なければ ~/.xrk-x-token を読む。どちらもなければ X欄は出ない）
 //   X_QUERY          検索条件（既定：#XRKaigi #XRm鹿児島 -is:retweet　＝両方を含む投稿だけ）
 //   X_INTERVAL       Xに問い合わせる間隔（秒、既定 15）
 //   X_MAX_POSTS      読み取る投稿数の上限（既定 1500。超えたら止める＝費用の上限）
@@ -18,9 +18,16 @@
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 export const port = Number(process.env.PORT || 8787);
-const token = process.env.X_BEARER_TOKEN || "";
+// トークンは環境変数か、ホームフォルダの .xrk-x-token（このリポジトリの外。1行でトークンだけ）から読む。画面・ログには出さない
+const token = (process.env.X_BEARER_TOKEN || readTokenFile()).trim();
+function readTokenFile() {
+  try { return readFileSync(join(homedir(), ".xrk-x-token"), "utf8"); } catch { return ""; }
+}
 const query = process.env.X_QUERY || "#XRKaigi #XRm鹿児島 -is:retweet";   // 2つを両方含む投稿だけ（この講演の実況だけを拾う）
 const interval = Number(process.env.X_INTERVAL || 15) * 1000;
 const maxPosts = Number(process.env.X_MAX_POSTS || 1500);
