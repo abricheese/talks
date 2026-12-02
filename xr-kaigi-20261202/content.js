@@ -336,10 +336,11 @@ window.DECK = {
     {
       id: "p24", no: "27",
       title: "おわり",
-      screen: ["【大】ご清聴ありがとうございました", "【中】感想は #XRKaigi #XRm鹿児島 で", "【小】あぶち（@abricheese）", "【小】気になった方はこちらをご覧ください"],
+      screen: ["【大】ご清聴ありがとうございました", "【中】感想は #XRKaigi #XRm鹿児島 で", "【小】あぶち（@abricheese）"],
       photo: "XR Meetup KagoshimaのホームページのQRを1つ載せる。中村さんより先に話す場合は、この1枚ごとなくすか、【大】を中村さんへ渡す一言に替える",
       // 12/2 台本（rev 2390）：XR Meetup Kagoshima のホームページのQR。添える一文は screen の最後の【小】
-      photos: [{ src: "qr:https://xrm-kagoshima.com/", ar: 1, keep: [0, 0, 1, 1] }],
+      // 12/2 本人：本日の登壇資料のQR（横のQR・手元で見るQRと同じ publicUrl）も載せる。2つは左右に離して、それぞれ何のQRか下に書く。「気になった方は…」の一文はなくす
+      photos: [{ src: "qr:@public", ar: 1, keep: [0, 0, 1, 1], label: "本日の登壇資料" }, { src: "qr:https://xrm-kagoshima.com/", ar: 1, keep: [0, 0, 1, 1], label: "XR Meetup Kagoshima" }],
       talk: ["今日の感想は、ぜひ #XRKaigi と #XRm鹿児島 で書いてください。XR Meetup Kagoshimaが気になった方は、こちらのQRからホームページをご覧ください。ご清聴ありがとうございました。"],
     },
     // 12/2 台本で確定：自己紹介の次（03）に入るページ。並びは oneworld.js の ORDER で決める（ほかのページの番号をずらさないよう、ここでは最後に置く）
