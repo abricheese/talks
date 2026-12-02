@@ -6,6 +6,7 @@
 //   node wired.mjs                      有線だけ
 //   X_BEARER_TOKEN=xxxx node wired.mjs  有線と X 投稿
 //   X_MOCK=1 node wired.mjs             X はテスト投稿
+//   X_REPLAY=1 node wired.mjs           X は登壇の日の投稿を、もう一度順番に1つずつ出す（撮り直し用。下の X投稿の再生）
 //
 // 環境変数
 //   X_BEARER_TOKEN   X API の Bearer Token（なければ ~/.xrk-x-token を読む。どちらもなければ X欄は出ない）
@@ -13,12 +14,19 @@
 //   X_INTERVAL       Xに問い合わせる間隔（秒、既定 15）
 //   X_MAX_POSTS      読み取る投稿数の上限（既定 1500。超えたら止める＝費用の上限）
 //
+//   X_REPLAY         1 で、登壇の日の投稿を順番に出し直す（新しい投稿は取りに行かない。読むだけで、投稿はしない）
+//   X_REPLAY_FROM / X_REPLAY_TO   出し直す投稿の時間帯（既定 2026-12-02T11:30:00+09:00 〜 14:30:00+09:00）
+//   X_REPLAY_MIN / X_REPLAY_MAX   投稿と投稿の間隔の下限・上限（秒、既定 5 と 30。もとの間隔をこの範囲に収める）
+//   X_REPLAY_SPEED   もとの間隔に掛ける倍率（既定 1。0.5 で倍の速さ）
+//   X_REPLAY_CACHE   1 で、取ってきた投稿を ~/.xrk-x-replay.json（このリポジトリの外、この Mac の中だけ）に置き、次の起動からは X に問い合わせない。
+//                    既定は置かない（投稿の中身はメモリの中だけ。起動のたびに一度だけ取り直す）
+//
 // - Mac の 127.0.0.1:8787 だけで待ち受け、abricheese.github.io と localhost のページにだけ答える
 // - 止めるときは Control + C
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -89,7 +97,95 @@ function addMock() {
   newest = posts[posts.length - 1].id;
 }
 
+// ---- X投稿の再生（12/2 本人：登壇の日の投稿を順番に拾って、1つずつポンポン出す。ホテルでの撮り直し用）
+//   起動して最初に X欄が開かれたとき、時間帯の投稿を一度だけまとめて取る。あとは X に問い合わせない
+//   発表者が「計る」を押すか、最初にページを送ると、もとの順番・もとの間合い（詰めすぎ・空きすぎは直す）で1つずつ出す
+//   もう一度撮るとき：残り時間を0に戻して「計る」を押し直す。または  curl http://127.0.0.1:8787/api/x/restart
+const replayOn = process.env.X_REPLAY === "1";
+const RP = {
+  from: process.env.X_REPLAY_FROM || "2026-12-02T11:30:00+09:00", to: process.env.X_REPLAY_TO || "2026-12-02T14:30:00+09:00",
+  min: Number(process.env.X_REPLAY_MIN || 5) * 1000, max: Number(process.env.X_REPLAY_MAX || 30) * 1000, speed: Number(process.env.X_REPLAY_SPEED || 1),
+  cache: process.env.X_REPLAY_CACHE === "1" ? join(homedir(), ".xrk-x-replay.json") : "",
+  all: null, loading: null, error: "", out: [], i: 0, take: 0, running: false, timer: null, seq: 0, timerOn: false,
+};
+async function replayLoad() {
+  if (RP.all) return RP.all;
+  if (RP.loading) return RP.loading;
+  return RP.loading = (async () => {
+    try {
+      if (mock) { RP.all = Array.from({ length: 12 }, (_, n) => ({ at: n * 9000 * (1 + n % 3), name: "テスト" + (n + 1), user: "test" + (n + 1), icon: "", text: `（再生のテスト投稿 ${n + 1}） #XRKaigi #XRm鹿児島`, image: "" })); return RP.all; }
+      if (RP.cache) { try { const c = JSON.parse(readFileSync(RP.cache, "utf8")); if (c && c.query === query && c.from === RP.from && c.to === RP.to && Array.isArray(c.posts)) { RP.all = c.posts; console.log(`X再生：この Mac に置いてある ${c.posts.length}件を使います`); return RP.all; } } catch {} }
+      const all = []; let next = "";
+      for (let page = 0; page < 30; page++) {
+        const url = new URL("https://api.x.com/2/tweets/search/recent");
+        url.searchParams.set("query", query); url.searchParams.set("max_results", "100");
+        url.searchParams.set("start_time", new Date(RP.from).toISOString()); url.searchParams.set("end_time", new Date(RP.to).toISOString());
+        url.searchParams.set("tweet.fields", "created_at,attachments"); url.searchParams.set("expansions", "author_id,attachments.media_keys");
+        url.searchParams.set("user.fields", "name,username,profile_image_url"); url.searchParams.set("media.fields", "url,preview_image_url,type");
+        if (next) url.searchParams.set("next_token", next);
+        const r = await fetch(url, { headers: { authorization: "Bearer " + token } });
+        if (!r.ok) throw new Error("X API " + r.status);
+        const data = await r.json();
+        const users = new Map((data.includes?.users || []).map(u => [u.id, u])), media = new Map((data.includes?.media || []).map(m => [m.media_key, m]));
+        for (const t of data.data || []) {
+          const u = users.get(t.author_id) || {}, m = (t.attachments?.media_keys || []).map(k => media.get(k)).find(Boolean);
+          all.push({ oid: t.id, at: Date.parse(t.created_at) || 0, name: u.name || "", user: u.username || "", icon: u.profile_image_url || "", text: t.text.replace(/\s*https:\/\/t\.co\/\S+$/g, ""), image: m ? (m.url || m.preview_image_url || "") : "" });
+        }
+        next = data.meta?.next_token || ""; if (!next) break;
+      }
+      all.sort((a, b) => (BigInt(a.oid) < BigInt(b.oid) ? -1 : 1));
+      RP.all = all.map(({ oid, ...p }) => p);
+      RP.error = "";
+      console.log(`X再生：${RP.all.length}件を読み込みました（概算 $${(RP.all.length * 0.015).toFixed(2)} 以下。このあとは X に問い合わせません）`);
+      if (RP.cache) { try { writeFileSync(RP.cache, JSON.stringify({ query, from: RP.from, to: RP.to, posts: RP.all }), { mode: 0o600 }); } catch (e) { console.log("X再生：この Mac に置けませんでした（" + e.code + "）"); } }
+      return RP.all;
+    } catch (e) { RP.error = "X再生：投稿を取れませんでした（" + e.message + "）"; console.log(RP.error); RP.loading = null; return null; }
+  })();
+}
+/** 頭から出し直す（テイクの始まり） */
+export async function replayStart(why) {
+  if (!replayOn) return;
+  clearTimeout(RP.timer); RP.out = []; RP.i = 0; RP.running = true; const take = ++RP.take;
+  const all = await replayLoad();
+  if (!all || take !== RP.take) return;
+  console.log(`X再生：頭から出します（${why}、${all.length}件、${take}回目）`);
+  const next = () => {
+    if (take !== RP.take) return;
+    if (RP.i >= all.length) { RP.running = false; console.log("X再生：最後まで出しました"); return; }
+    const gap = RP.i === 0 ? 8000 : Math.max(RP.min, Math.min(RP.max, (all[RP.i].at - all[RP.i - 1].at) * RP.speed));
+    RP.timer = setTimeout(() => {
+      if (take !== RP.take) return;
+      const { at, ...p } = all[RP.i++];
+      // 出すたびに新しい番号を振る（ページは番号で「もう出した」を見分けるので、撮り直しでも同じ投稿がまた出る）
+      RP.out.push({ id: String(BigInt(idAt(Date.now())) + BigInt(++RP.seq)), ...p });
+      next();
+    }, gap);
+  };
+  next();
+}
+/** 発表者画面と Aura の知らせを見て、始まりを決める：「計る」を押した／最初のページ送り */
+function replayWatch(m) {
+  if (!replayOn || !m) return;
+  if (m.type === "timer" && m.w) {
+    const on = Boolean(m.w.r);
+    if (on && !RP.timerOn) { if ((m.w.e || 0) < 3000 || !RP.take) replayStart("計るを押した"); }
+    RP.timerOn = on;
+  } else if (m.type === "go" && !RP.take) replayStart("ページを送った");
+}
+function replayFeed(req, res) {
+  const u = new URL(req.url, "http://x");
+  if (u.pathname.endsWith("/restart")) { replayStart("restart"); return json(res, 200, { ok: true, replay: { on: true, take: RP.take } }, req); }
+  if (!token && !mock) return json(res, 503, { ok: false, error: "X_BEARER_TOKEN がありません" }, req);
+  replayLoad();
+  if (RP.error && !RP.all) return json(res, 502, { ok: false, error: RP.error }, req);
+  const since = u.searchParams.get("since_id") || "", from = /^\d+$/.test(since) ? since : "0";
+  const list = RP.out.filter(p => BigInt(p.id) > BigInt(from)).slice(-50);
+  const last = RP.out.length ? RP.out[RP.out.length - 1].id : "";
+  json(res, 200, { ok: true, posts: list, newest: last && BigInt(last) > BigInt(from) ? last : since, replay: { on: true, total: RP.all ? RP.all.length : null, released: RP.out.length, running: RP.running, take: RP.take } }, req);
+}
+
 function feed(req, res) {
+  if (replayOn) return replayFeed(req, res);
   lastAsked = Date.now();
   const since = new URL(req.url, "http://x").searchParams.get("since_id") || "";
   if (!token && !mock) return json(res, 503, { ok: false, error: "X_BEARER_TOKEN がありません" }, req);
@@ -126,6 +222,7 @@ function busSend(req, res) {
     let m;
     try { m = JSON.parse(body); } catch { res.writeHead(400); return res.end(); }
     if (m && m.type === "aura-hello") auraSeen = Date.now();
+    replayWatch(m);
     const line = "data: " + body.replace(/\n/g, " ") + "\n\n";
     for (const c of clients) c.write(line);
     res.writeHead(204, { ...cors(req), "cache-control": "no-store" }); res.end();
@@ -138,7 +235,7 @@ export function handleApi(req, res) {
   if (!path.includes("/api/")) return false;
   if (req.headers.origin && !okOrigin(req.headers.origin)) { res.writeHead(403); res.end(); return true; }
   if (req.method === "OPTIONS") { res.writeHead(204, cors(req)); res.end(); return true; }
-  if (path.endsWith("/api/x")) { feed(req, res); return true; }
+  if (path.endsWith("/api/x") || (replayOn && path.endsWith("/api/x/restart"))) { feed(req, res); return true; }
   if (path.endsWith("/api/bus/events")) { busEvents(req, res); return true; }
   if (path.endsWith("/api/bus") && req.method === "POST") { busSend(req, res); return true; }
   return false;
@@ -163,7 +260,7 @@ export function keepAdbReverse() {
   }, 2000);
 }
 
-export function xStatus() { return token ? "X投稿：取得する" : mock ? "X投稿：テスト投稿" : "X投稿：トークンがないので出さない"; }
+export function xStatus() { return replayOn ? (token || mock ? "X投稿：再生モード（登壇の日の投稿を順番に出し直す。発表者画面で 計る を押すと頭から始まる）" : "X投稿：再生モードですが、トークンがないので出せません") : token ? "X投稿：取得する" : mock ? "X投稿：テスト投稿" : "X投稿：トークンがないので出さない"; }
 
 // 直接動かした時だけ待ち受ける（server.mjs から読み込まれた時は何もしない）
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
