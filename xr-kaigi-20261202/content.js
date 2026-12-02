@@ -20,6 +20,8 @@
 //   kind    … cover 表紙 / loop ループ図 / shots スクショを大きく並べる（見出しと札は出さない）
 //   talk    … 台本の「話す内容」。段落ごと
 //   pending … 台本で未確定のところ。発表者の手元にだけ出す
+// 登壇のあと（2026-12-02 12:30 JST から）だけ出すものの切り替え。ページを開いた時点で決まる。確認用：?archive=1 でいつでも「あと」、?archive=0 でいつでも「登壇中」
+var AFTER_TALK = (function () { try { var q = new URLSearchParams(location.search || ""); if (q.has("archive")) return q.get("archive") !== "0"; } catch (e) {} return Date.now() >= Date.parse("2026-12-02T12:30:00+09:00"); })();
 window.DECK = {
   title: "地方も企業も ‐XRコミュニティを続ける工夫と生まれた変化‐",
   event: "XR Kaigi 2026",
@@ -341,7 +343,9 @@ window.DECK = {
       photo: "XR Meetup KagoshimaのホームページのQRを1つ載せる。中村さんより先に話す場合は、この1枚ごとなくすか、【大】を中村さんへ渡す一言に替える",
       // 12/2 台本（rev 2390）：XR Meetup Kagoshima のホームページのQR。添える一文は screen の最後の【小】
       // 12/2 本人：本日の登壇資料のQR（横のQR・手元で見るQRと同じ publicUrl）も載せる。2つは左右に離して、それぞれ何のQRか下に書く。「気になった方は…」の一文はなくす
-      photos: [{ src: "qr:@public", ar: 1, keep: [0, 0, 1, 1], label: "本日の登壇資料" }, { src: "qr:https://xrm-kagoshima.com/", ar: 1, keep: [0, 0, 1, 1], label: "XR Meetup Kagoshima" }],
+      photos: [{ src: "qr:@public", ar: 1, keep: [0, 0, 1, 1], label: "本日の登壇資料" }, { src: "qr:https://xrm-kagoshima.com/", ar: 1, keep: [0, 0, 1, 1], label: "XR Meetup Kagoshima" },
+        // 12/2 本人：登壇のあと（12:30 から）は、客席からXRで見るページのQRも載せる。登壇中は出さない（AFTER_TALK はこのファイルの先頭）
+        ...(AFTER_TALK ? [{ src: "qr:https://abricheese.github.io/talks/xr-kaigi-20261202/aura-seat.html", ar: 1, keep: [0, 0, 1, 1], label: "客席からXRで見る" }] : [])],
       talk: ["今日の感想は、ぜひ #XRKaigi と #XRm鹿児島 で書いてください。XR Meetup Kagoshimaが気になった方は、こちらのQRからホームページをご覧ください。ご清聴ありがとうございました。"],
     },
     // 12/2 台本で確定：自己紹介の次（03）に入るページ。並びは oneworld.js の ORDER で決める（ほかのページの番号をずらさないよう、ここでは最後に置く）
