@@ -1,0 +1,332 @@
+// presenter.html：MacBook Pro 本体の画面に出す発表者ビュー。開くとすぐ発表者用。
+// 「投影画面を選ぶ」で、つないだスクリーンを選ぶと、そこに投影ビュー（projector.html）を全画面で開く。
+// Mac⇄Aura は sync.js（ntfy の署名付き＋WebRTC）、Mac の中は BroadcastChannel。
+import { createBus, presenterKey, clampK, scenes, N, deck, store, stepKeys, timerText, timerToWire, el, ART, loopIds } from "./common.js";
+import { createFeed } from "./feed.js";
+import { SPOT, PERSON_TWEAK, personAdj } from "./stand.js";
+import { DEEP, LOOK } from "./look.js";
+const OLD_LAYOUT = new URLSearchParams(location.search).get("layout") === "old";
+
+const $ = s => document.querySelector(s);
+const feat = { feed: "auto", qr: true, cam: false, mirror: false, camId: "" };
+let k = clampK(Number(store("xrk26-k")) || 0);
+let timer = { elapsed: 0, startedAt: null };
+let recOn = false;
+let projWin = null, projHealth = null, projSeen = 0, auraPosts = [];
+let bus;
+
+function render() {
+  const s = scenes[k], next = scenes[k + 1];
+  $("#pg").textContent = `${k + 1} / ${N}`;
+  $("#ttl").textContent = s.title;
+  $("#screen-text").replaceChildren(...(s.diagram ? [s.diagram] : s.screen).map(t => el("li", { text: t })));
+  const loop = loopIds(s);
+  $("#loop-note").textContent = loop.length ? "ループ図：" + loop.map(id => deck.loopSteps.find(x => x.id === id).label).join("・") : "";
+  $("#talk").replaceChildren(...s.talk.map(t => el("p", { text: t })));
+  $("#notes").replaceChildren(...[
+    s.photo ? el("p", {}, el("b", { text: "写真" }), s.photo) : null,
+    s.pending ? el("p", { class: "pending" }, el("b", { text: "未確定" }), s.pending) : null].filter(Boolean));
+  $("#next").replaceChildren(
+    el("div", { class: "lbl", text: "次" }),
+    next ? el("div", { class: "nt" }, el("b", { text: String(k + 2) }), next.title) : el("div", { class: "nt", text: "おわり" }),
+    next ? el("p", { text: next.talk[0] }) : null);
+  document.querySelectorAll("#strip button").forEach((b, i) => { b.classList.toggle("on", i === k); b.classList.toggle("past", i < k); });
+  $("#strip button.on")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  $("#talk").scrollTop = 0;
+}
+
+function go(nk, send = true) {
+  const from = k;
+  k = clampK(nk);
+  // 表紙から最初に進んだ時に、残り時間の計測を自動で始める
+  if (from === 0 && k > 0 && !timer.startedAt && !timer.elapsed && bus) act("timer");
+  store("xrk26-k", String(k));
+  render();
+  if (send) bus.go(k);
+}
+
+function sendFeat() { bus.local({ type: "feat", feat: { ...feat } }); renderFeat(); if (bus.auraOpen) bus.remote({ type: "feat", feat: auraFeat() }); }
+// Aura の左手首のボタンに出す分だけ
+function auraFeat() { return { mirror: feat.mirror, cam: feat.cam, feed: feat.feed, qr: feat.qr }; }
+function sendTimer() { bus.wide({ type: "timer", w: timerToWire(timer) }); bus.local({ type: "timer", timer }); }
+
+let xReplay = null;   // 中継が X投稿の再生モード（撮り直し用）のとき、その進み具合
+function renderFeat() {
+  const set = (act, on, text) => { const b = document.querySelector(`[data-act="${act}"]`); if (!b) return; b.setAttribute("aria-pressed", on ? "true" : "false"); if (text) b.textContent = text; };
+  set("feed", feat.feed !== "off", (feat.feed === "off" ? "X投稿：隠す" : "X投稿：出す") + (xReplay ? `（再生モード ${xReplay.released}/${xReplay.total ?? "…"}${xReplay.take ? "" : "・計るで開始"}）` : ""));
+  set("qr", feat.qr, feat.qr ? "QR：出す" : "QR：隠す");
+  set("cam", feat.cam, feat.cam ? "登壇者の映像：出す" : "登壇者の映像：出さない");
+  const pa = document.getElementById("person-adj"); if (pa) pa.hidden = !feat.cam;
+  set("mirror", feat.mirror, feat.mirror ? "Auraミラー：表示中" : "Auraミラー");
+}
+
+function chip(id, state, text) { const c = $("#st-" + id); c.dataset.state = state; c.textContent = text; }
+
+function renderStatus() {
+  const fresh = performance.now() - projSeen < 7000;
+  const h = projHealth || {};
+  chip("proj", fresh ? "ok" : "off", fresh ? (h.fs ? "投影：全画面" : "投影：開いています") : "投影：まだ開いていません");
+  chip("x", h.feed === true ? "ok" : h.feed === false || h.feed === "sample" ? "bad" : "off", h.feed === true ? (ART ? "X：テスト投稿" : "X：取れています") : h.feed === "sample" ? "X：取れないので見本を出しています" : h.feed === false ? "X：取れないので隠しています" : "X：確認中");
+  chip("cam", feat.cam ? (h.cam === false ? "bad" : h.cam ? "ok" : "off") : "off", feat.cam ? (h.cam === false ? "映像：使えません" : "映像：出しています") : "映像：出していません");
+  const rc = $("#st-rec"), mmss = n => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+  rc.hidden = !h.rec;
+  if (h.rec) chip("rec", h.rec === "bad" ? "bad" : "ok", h.rec === "on" ? "録画中 " + mmss(h.recSec || 0) : h.rec === "saved" ? "録画をMacのダウンロードに保存しました" : "録画できません（カメラ）");
+  const st = bus.status;
+  const wired = Date.now() - (st.lanAura || 0) < 10000, net = st.aura === "connected";
+  // ネットの直接接続（WebRTC）の様子も出す。会場の Wi-Fi が直接接続を止めると、ページ送りは届くがミラーと手の位置は届かない
+  const p2p = { connecting: "直接つなぎ中", failed: "直接つながらない", disconnected: "直接切れた", closed: "直接切れた" }[st.aura];
+  chip("aura", ART ? "off" : net || wired ? "ok" : p2p === "直接つながらない" ? "bad" : "off",
+    ART ? "Aura：確認用ページでは別" : net && wired ? "Aura：ネットと有線でつながっています" : net ? "Aura：ネットで直接つながっています" : wired ? "Aura：有線でつながっています"
+      : p2p ? `Aura：${p2p}（ページ送りは届く。ミラーと手は有線で）` : "Aura：待っています");
+  chip("sync", ART ? "off" : st.ntfy === "ok" ? "ok" : st.ntfy === "error" ? "bad" : "off", ART ? "参加者への配信：確認用ページでは止めています" : st.ntfy === "ok" ? "参加者への配信：OK" : st.ntfy === "error" ? "参加者への配信：失敗" : "参加者への配信：オフライン");
+}
+
+function tickClock() {
+  const t = timerText(timer);
+  $("#elapsed").textContent = t.elapsed;
+  $("#left").textContent = t.left;
+  $("#left").classList.toggle("over", t.over);
+  $("#left").classList.toggle("warn", !t.over && t.ratio > 0.85);
+  $("#bar i").style.width = (t.ratio * 100).toFixed(1) + "%";
+  $('[data-act="timer"]').textContent = t.running ? "一時停止" : timer.elapsed ? "再開" : "計測開始";
+  const d = new Date();
+  $("#clock").textContent = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+
+// ---- 投影画面を選んで、そこに全画面で開く（Chrome の Window Management API）
+async function pickScreen() {
+  const box = $("#screens"), list = $("#screens ul"), msg = $("#screens .msg");
+  list.replaceChildren(); msg.textContent = "";
+  box.hidden = false;
+  if (!("getScreenDetails" in window)) {
+    msg.textContent = ART
+      ? "claude.aiの確認用ページの中では画面を選べません。Macでは localhost で開くと使えます。下のボタンで別ウィンドウに開いて、スクリーン側へ動かしてください。"
+      : "このブラウザでは画面を選べません（ChromeかEdgeなら選べます）。下のボタンで別ウィンドウに開いて、スクリーン側へ動かして F キーで全画面にしてください。";
+    list.append(el("li", {}, el("button", { text: "別ウィンドウで開く", onclick: () => openProjector(null) })));
+    return;
+  }
+  let details;
+  try { details = await getScreenDetails(); }
+  catch {
+    msg.textContent = "画面の一覧を見る許可がありません。アドレスバー左のアイコンから「ウィンドウの管理」を許可してください。";
+    list.append(el("li", {}, el("button", { text: "別ウィンドウで開く", onclick: () => openProjector(null) })));
+    return;
+  }
+  const others = details.screens.filter(s => s !== details.currentScreen);
+  msg.textContent = others.length ? "投影するスクリーンを選んでください。" : "スクリーンが見つかりません。HDMIをつないでから、もう一度押してください。";
+  details.screens.forEach(s => {
+    const name = (s.label || "画面") + `　${s.width}×${s.height}` + (s === details.currentScreen ? "（この画面）" : "") + (s.isInternal ? "（Mac本体）" : "");
+    list.append(el("li", {}, el("button", { class: others[0] === s ? "primary" : "", text: name, onclick: () => openProjector(s, details) })));
+  });
+}
+
+// 手元の確認用の枠を、スクリーン（投影の窓）と同じ縦横比にする
+function setProjAspect(a) {
+  if (!(a > 0.3 && a < 5)) return;
+  if (Math.abs((window.__projAspect || 16 / 9) - a) < 0.005) return;
+  window.__projAspect = a;
+  document.documentElement.style.setProperty("--proj-aspect", String(a));
+  window.__fitPreview && window.__fitPreview();
+}
+
+function openProjector(screen, details) {
+  $("#screens").hidden = true;
+  const url = new URL("projector.html", location.href);
+  url.searchParams.set("fs", "1");
+  if (LOOK !== "flat") url.searchParams.set("look", LOOK);   // 見た目の案を投影にも引き継ぐ
+  if (OLD_LAYOUT) url.searchParams.set("layout", "old");   // 前の版の並べ方も
+  if (!screen) { projWin = window.open(url, "xrk26-projector", "popup,width=1280,height=720"); return; }
+  const f = `left=${screen.availLeft},top=${screen.availTop},width=${screen.availWidth},height=${screen.availHeight}`;
+  setProjAspect((screen.width || screen.availWidth) / (screen.height || screen.availHeight));
+  // 発表者ビューを Mac 本体の画面で全画面にしてから、スクリーン側に投影を開く
+  // （ウィンドウの管理を許可していれば、全画面にした同じクリックで別の画面にも窓を開ける）
+  const here = details && details.currentScreen;
+  // 12/1 本人：発表者側（Mac本体）は全画面にしない。スクリーン側は投影画面で F キーを押して全画面にする
+  projWin = window.open(url, "xrk26-projector", "popup,fullscreen," + f) || window.open(url, "xrk26-projector", "popup," + f);
+  if (!projWin) { $("#screens").hidden = false; $("#screens .msg").textContent = "ポップアップが止められました。アドレスバー右のアイコンから許可して、もう一度選んでください。"; return; }
+}
+
+// スクリーン側の全画面。開いたウィンドウはこちらのクリック（または Enter）から全画面にできる
+function askProjFs() {
+  const b = $("#fs-proj");
+  b.hidden = false; b.textContent = "スクリーンを全画面にする（Enter）";
+  setTimeout(() => b.focus(), 300);
+}
+function projFs() {
+  const b = $("#fs-proj");
+  if (!projWin || projWin.closed) { b.hidden = true; return; }
+  try { projWin.postMessage({ type: "xrk26-fs" }, { targetOrigin: location.origin, delegate: "fullscreen" }); }
+  catch { try { projWin.postMessage({ type: "xrk26-fs" }, location.origin); } catch {} }
+  b.textContent = "全画面にしています…";
+  setTimeout(() => {
+    if (projHealth && projHealth.fs) { b.hidden = true; return; }
+    b.textContent = "まだ全画面になっていません。スクリーン側を1回クリックしてください";
+  }, 1500);
+}
+
+// 投影の画面（自分の姿入り）を小さく受け取り、手元の確認に出して、Aura にも送る（1秒に4回まで）
+let frameAt = 0, frameFwd = 0;
+function showFrame(d) {
+  const img = $("#preview-img"), f = $("#preview iframe");
+  img.src = d; frameAt = performance.now();
+  // Auraミラー中は、スクリーンに出ているのはミラーなので、手元もミラーを動きのまま映す（届く画像はスライドの方）
+  if (feat.mirror) { img.hidden = true; f.hidden = false; }
+  else if (img.hidden) { img.hidden = false; f.hidden = true; }
+  clearTimeout(showFrame.t);
+  showFrame.t = setTimeout(() => { img.hidden = true; f.hidden = false; }, 2000);   // 投影が閉じたら元の小さな投影に戻す
+  const st = bus.status, wired = Date.now() - (st.lanAura || 0) < 10000;
+  if ((st.aura === "connected" || wired) && frameAt - frameFwd > 240) { frameFwd = frameAt; bus.remote({ type: "frame", d }); }
+}
+
+function buildStrip() {
+  $("#strip").replaceChildren(...scenes.map((s, i) => el("button", { title: s.title, onclick: () => go(i) }, el("b", { text: String(i + 1) }), el("span", { text: s.title }))));
+}
+
+async function main() {
+  initCamGeo();
+  const key = await presenterKey();
+  buildStrip();
+  bus = createBus({
+    role: "console", key,
+    onGo: nk => go(nk, false),
+    onMessage(m, via) {
+      if (m.type === "health") { if (!m.embed) { projHealth = m.health; projSeen = performance.now(); if (m.health.size) setProjAspect(m.health.size[0] / m.health.size[1]); if (m.health.fs) $("#fs-proj").hidden = true; } else if (!projHealth || performance.now() - projSeen > 7000) projHealth = m.health; renderStatus(); }
+      else if (m.type === "hello" && m.role === "projector") bus.local({ type: "state", k, feat: { ...feat }, timer });
+      else if (m.type === "feat-changed") { Object.assign(feat, m.feat); sendFeat(); }
+      else if (m.type === "camcal-cmd" && via !== "local") bus.local({ type: "camcal" });   // Aura の手首の「合わせ」
+      else if (m.type === "camcal-done" && via === "local" && m.g) setCamGeo(m.g, m.err);
+      else if ((m.type === "pose" || m.type === "spark") && (via === "link" || via === "lan")) bus.local(m);   // Aura の頭と手を投影へ（ミラー表示）
+      else if (m.type === "frame" && via === "local") showFrame(m.d);
+      else if (m.type === "timer-cmd" && via !== "local") {
+        // Aura の左手首から。start/stop は「その状態にする」（2回届いても同じ）。toggle は古い Aura 用
+        const run = Boolean(timer.startedAt);
+        if (m.act === "reset") act("reset");
+        else if (m.act === "start" ? !run : m.act === "stop" ? run : true) act("timer");
+        else sendTimer();
+      }
+      else if (m.type === "feat-cmd" && via !== "local" && ["mirror", "cam", "feed", "qr"].includes(m.name)) {
+        if (m.name === "feed") feat.feed = m.on ? "auto" : "off"; else feat[m.name] = Boolean(m.on);
+        sendFeat(); bus.remote({ type: "feat", feat: auraFeat() });
+      }
+      else if (m.type === "peer") { bus.remote({ type: "state", k, w: timerToWire(timer), feat: auraFeat() }); sendSpot(); if (auraPosts.length) bus.remote({ type: "feed", posts: auraPosts.slice(-5) }); }
+    },
+    onStatus: renderStatus,
+  });
+  bus.local({ type: "hello", role: "console" });
+  render(); renderFeat(); renderStatus(); tickClock();
+  setInterval(() => { tickClock(); renderStatus(); }, 500);
+  // Aura があとから開いても残り時間がそろうよう、ときどき送り直す（ntfy は使わない）
+  setInterval(() => { bus.remote({ type: "timer", w: timerToWire(timer) }); bus.remote({ type: "feat", feat: auraFeat() }); }, 5000);
+
+  // Aura のカンペ用に投稿を送る（X欄の表示は投影側が自分で取りにいく）
+  if (!ART && location.protocol !== "file:") {
+    createFeed({ endpoint: deck.feedEndpoint, mock: false, onPosts: posts => { auraPosts.push(...posts); auraPosts = auraPosts.slice(-20); bus.remote({ type: "feed", posts }); }, onHealth: () => {}, onInfo: r => { xReplay = r; renderFeat(); } }).start(10000);
+  }
+
+  addEventListener("keydown", e => {
+    const d = stepKeys(e);
+    if (d) { e.preventDefault(); go(k + d); return; }
+    if (e.target && /INPUT|SELECT/.test(e.target.tagName)) return;
+    const key = e.key.toLowerCase();
+    if (key === "home") go(0);
+    else if (key === "end") go(N - 1);
+    else if (key === "t") act("timer");
+    else if (key === "a") act("mirror");
+    else if (key === "x") act("feed");
+    else if (key === "q") act("qr");
+    else if (key === "c") act("cam");
+    else if (key === "s") act("screen");
+    else if (key === "f") act("fs");
+    else if (key === "escape") $("#screens").hidden = true;
+  });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) act(b.dataset.act); });
+  document.addEventListener("fullscreenchange", () => { $("#fs-hint").hidden = true; });
+
+  // カメラの選択肢
+  const camSel = $("#cam-select");
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices && !ART) {
+    const fill = async () => {
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+      camSel.replaceChildren(el("option", { value: "", text: "カメラ：既定" }), ...devs.map((d, i) => el("option", { value: d.deviceId, text: d.label || "カメラ " + (i + 1) })));
+      camSel.value = feat.camId;
+    };
+    fill(); navigator.mediaDevices.addEventListener?.("devicechange", fill);
+    camSel.addEventListener("change", () => { feat.camId = camSel.value; sendFeat(); });
+  } else camSel.hidden = true;
+
+  // Aura で開く住所
+  const auraUrl = new URL("aura.html", deck.publicUrl);
+  if (LOOK !== "flat") auraUrl.searchParams.set("look", LOOK);
+  if (LOOK !== "flat" || OLD_LAYOUT) { const pf = $("#preview iframe"); if (pf) pf.src = "projector.html?embed=1" + (LOOK !== "flat" ? "&look=" + LOOK : "") + (OLD_LAYOUT ? "&layout=old" : ""); }
+  $("#aura-url").textContent = auraUrl.href.replace(/^https:\/\//, "");
+  document.body.classList.add("ready");
+}
+
+// Auraミラー：Aura の画面を Mac に映しているウィンドウ（XREAL のミラーリングや scrcpy）を選んで、投影にそのまま出す。
+// 画面の取り込みはボタンを押した画面でしか始められないので、ここで選んで投影の画面へ渡す
+let mirrorStream = null;
+async function pickMirror() {
+  const b = document.querySelector('[data-act="mirrorpick"]');
+  if (mirrorStream) { mirrorStream.getTracks().forEach(t => t.stop()); mirrorStream = null; }
+  if (!projWin || projWin.closed) { if (b) { b.textContent = "先に「投影画面を選ぶ」を押してください"; setTimeout(() => { b.textContent = "Auraの画面を選ぶ"; }, 4000); } return; }
+  let s;
+  try { s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }); }
+  catch { return; }
+  let ok = false;
+  try { ok = Boolean(projWin.__setMirrorStream && projWin.__setMirrorStream(s)); } catch { ok = false; }
+  if (!ok) { s.getTracks().forEach(t => t.stop()); if (b) { b.textContent = "投影の画面に渡せませんでした（投影の画面で V キー）"; setTimeout(() => { b.textContent = "Auraの画面を選ぶ"; }, 6000); } return; }
+  mirrorStream = s;
+  const done = () => { if (mirrorStream === s) mirrorStream = null; if (b) { b.textContent = "Auraの画面を選ぶ"; b.setAttribute("aria-pressed", "false"); } };
+  s.getVideoTracks().forEach(t => t.addEventListener("ended", done));
+  if (b) { b.textContent = "Auraの画面：取り込み中（選び直す）"; b.setAttribute("aria-pressed", "true"); }
+  if (!feat.mirror) { feat.mirror = true; sendFeat(); }
+}
+
+function act(name) {
+  if (name === "next") go(k + 1);
+  else if (name === "prev") go(k - 1);
+  else if (name === "screen") pickScreen();
+  else if (name === "fs-proj") projFs();
+  else if (name === "close-screens") $("#screens").hidden = true;
+  else if (name === "fs") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  else if (name === "timer") { if (timer.startedAt) timer = { elapsed: timer.elapsed + Date.now() - timer.startedAt, startedAt: null }; else timer = { ...timer, startedAt: Date.now() }; sendTimer(); tickClock(); }
+  else if (name === "reset") { timer = { elapsed: 0, startedAt: null }; sendTimer(); tickClock(); }
+  else if (name === "feed") { feat.feed = feat.feed === "off" ? "auto" : "off"; sendFeat(); }
+  else if (name === "qr") { feat.qr = !feat.qr; sendFeat(); }
+  else if (name === "cam") { feat.cam = !feat.cam; sendFeat(); }
+  else if (name === "mirror") { feat.mirror = !feat.mirror; sendFeat(); }
+  else if (name === "mirrorpick") pickMirror();
+  else if (name === "rec") { recOn = !recOn; bus.local({ type: "rec", on: recOn }); const b = document.querySelector('[data-act="rec"]'); b.textContent = recOn ? "録画を止めて保存" : "録画する"; b.setAttribute("aria-pressed", recOn ? "true" : "false"); }
+  else if (name === "camcal") bus.local({ type: "camcal" });
+  else if (name.startsWith("pa-")) { bus.local({ type: "person", move: name.slice(3) }); setTimeout(sendSpot, 250); }
+}
+
+// 合成の姿の左右の位置（スクリーン用ページが覚えている値）を Aura へ。Aura はその位置に立つように空間を置く
+function sendSpot() {
+  const a = personAdj(store), x = SPOT.x + (Number.isFinite(a.dx) ? a.dx : 0) + PERSON_TWEAK.dx;
+  bus.remote({ type: "spot", x });
+  bus.remote({ type: "camgeo", g: camGeo() });
+}
+// 12/1 本人：Aura の文字・レイと、Mac のカメラ合成の位置を合わせる。本物のカメラの場所（立ち位置から前へ・高さ・右へ、m）
+function camGeo() {
+  const v = id => parseFloat(($("#" + id) || {}).value);
+  const d = v("cg-d"), h = v("cg-h"), r = v("cg-r");
+  return d > 0.3 ? { d, h: Number.isFinite(h) ? h : 1.15, l: -(Number.isFinite(r) ? r : 0) } : null;
+}
+// 会場での位置合わせの結果（投影のページで求めた本物のカメラの場所）を入れて、Aura へ送る
+function setCamGeo(g, err) {
+  const n = { d: g.d, h: g.h, r: +(-(g.l || 0)).toFixed(2) };
+  for (const [id, k] of [["cg-d", "d"], ["cg-h", "h"], ["cg-r", "r"]]) { const e = $("#" + id); if (e) e.value = n[k]; }
+  store("xrk26-camgeo-ui", JSON.stringify(n)); sendSpot();
+  const s = $("#cal-res"); if (s) s.textContent = `合わせました（ずれ ${err}°）`;
+}
+function initCamGeo() {
+  let g = null; try { g = JSON.parse(store("xrk26-camgeo-ui") || "null"); } catch {}
+  g = g || { d: 1.8, h: 1.15, r: 0 };
+  for (const [id, k] of [["cg-d", "d"], ["cg-h", "h"], ["cg-r", "r"]]) {
+    const el = $("#" + id); if (!el) continue; el.value = g[k];
+    el.addEventListener("change", () => { const n = { d: parseFloat($("#cg-d").value), h: parseFloat($("#cg-h").value), r: parseFloat($("#cg-r").value) }; store("xrk26-camgeo-ui", JSON.stringify(n)); sendSpot(); });
+  }
+}
+
+main();
