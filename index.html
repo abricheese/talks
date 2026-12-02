@@ -10,6 +10,7 @@
     main { width: min(960px, calc(100% - 40px)); margin: 0 auto; padding: 72px 0; }
     h1 { color: #a6ed79; font-size: clamp(42px, 8vw, 72px); margin: 0 0 12px; }
     .intro { color: #c3cdc5; margin: 0 0 56px; }
+    article[hidden] { display: none; }
     article { border-top: 3px solid #a6ed79; padding: 28px 0; display: grid; grid-template-columns: 200px 1fr; gap: 28px; }
     img { width: 200px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
     img.slide-cover { aspect-ratio: 16 / 9; }
@@ -24,6 +25,15 @@
   <main>
     <h1>Talks</h1>
     <p class="intro">あぶち（@abricheese）の登壇資料とデモ</p>
+    <article id="xrk2026" hidden>
+      <img class="slide-cover" src="xr-kaigi-20261202/cover.webp" alt="">
+      <div>
+        <h2>地方も企業も - XRコミュニティを続ける工夫と生まれた変化 -</h2>
+        <p>登壇イベント：XR Kaigi 2026<br><time datetime="2026-12-02">2026年12月2日（水）</time></p>
+        <a class="open" href="xr-kaigi-20261202/">スライドを見る</a>
+      </div>
+    </article>
+    <script>if (Date.now() >= Date.parse("2026-12-02T12:30:00+09:00") || new URLSearchParams(location.search).has("all")) document.getElementById("xrk2026").hidden = false;</script>
     <article>
       <img class="slide-cover" src="xr-meeting-20261118/cover.webp" alt="">
       <div>
