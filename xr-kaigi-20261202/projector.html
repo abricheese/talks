@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612020101"; if (V === "dev" || !window.fetch) return;
+  var V = "202612020104"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -105,8 +105,8 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; }
 </aside>
 <div id="mirror"><div class="badge">Auraの視界</div><div class="wait">Auraからの位置を待っています</div><video autoplay muted playsinline hidden></video><button class="pick" type="button">Auraの画面を選ぶ（V）：いまは位置からの再現</button></div>
 <button id="fs-ask" hidden>クリックで全画面にする</button>
-<script src="content.js?v=202612020101" charset="utf-8"></script>
-<script src="content.local.js?v=202612020101" charset="utf-8"></script>
-<script src="build/projector.js?v=202612020101" charset="utf-8"></script>
+<script src="content.js?v=202612020104" charset="utf-8"></script>
+<script src="content.local.js?v=202612020104" charset="utf-8"></script>
+<script src="build/projector.js?v=202612020104" charset="utf-8"></script>
 </body>
 </html>
