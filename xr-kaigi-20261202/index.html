@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612030406"; if (V === "dev" || !window.fetch) return;
+  var V = "202612040730"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -74,7 +74,8 @@ button { font: 700 15px var(--font); color: var(--ink); background: rgba(255,255
 #view3d canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 .is3d #view3d { display: block; } .is3d #card { visibility: hidden; pointer-events: none; }
 .hint3d { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: var(--sub); pointer-events: none; display: none; }
-.is3d .hint3d { display: block; }
+.is3d .hint3d { display: block; } .hint3d .h-pc { display: none; }
+@media (hover: hover) and (pointer: fine) { .hint3d .h-touch { display: none; } .hint3d .h-pc { display: inline; } }
 header .tools { display: flex; gap: 6px; align-items: center; }
 header button { padding: 7px 11px; font-size: 13px; border-radius: 999px; }
 /* 3D を読み込んでいるあいだ：ボタンの左に回る輪（カードはそのまま） */
@@ -97,6 +98,9 @@ header button.loading::before { content: ""; display: inline-block; width: .95em
 /* 3Dで見る：指で見回すので、3Dの画面がタップを受ける（ページ送りは下のボタン） */
 .look #screen3d { pointer-events: auto; touch-action: none; }
 .look #card { pointer-events: none; }
+.hintlook { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 13px; color: #eef7f5; text-shadow: 0 1px 4px #000, 0 0 10px #000; pointer-events: none; display: none; z-index: 2; }
+@media (hover: hover) and (pointer: fine) { .look .hintlook { display: block; animation: hintlook 7s ease forwards; } }
+@keyframes hintlook { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 #mode3d[aria-pressed="true"] { background: var(--teal); color: #0b1020; border-color: var(--teal); }
 .is3d #screen3d { visibility: hidden; }
 /* 録画の再体験 */
@@ -120,7 +124,8 @@ header button.loading::before { content: ""; display: inline-block; width: .95em
 <div id="main">
   <section id="screen3d" aria-hidden="true"></section>
   <section id="card" aria-live="polite"></section>
-  <section id="view3d" aria-label="プレゼンの空間"><div class="hint3d">ドラッグで回る・2本指で寄る・ダブルタップで元の位置</div></section>
+  <div class="hintlook">ドラッグで見回す・W A S D で移動（Q E で上下、Shift で速く）・ダブルクリックで元の位置</div>
+  <section id="view3d" aria-label="プレゼンの空間"><div class="hint3d"><span class="h-touch">ドラッグで回る・2本指で寄る・ダブルタップで元の位置</span><span class="h-pc">ドラッグで回る・ホイールで寄る・W A S D で移動（Q E で上下、Shift で速く）・ダブルクリックで元の位置</span></div></section>
   <div id="pick" hidden>
     <p>録画の動画（.webm）と記録（.json）を<wbr>2つ一緒に選ぶと、<wbr>空間の中で再生します。</p>
     <p><label>録画を選ぶ<input id="pickfile" type="file" multiple accept=".webm,.mp4,.json,video/*,application/json"></label></p>
@@ -132,8 +137,8 @@ header button.loading::before { content: ""; display: inline-block; width: .95em
   <nav><button id="prev" aria-label="前へ">‹</button><div id="pos"></div><button id="next" aria-label="次へ">›</button></nav>
   <div class="bar"><button id="follow" aria-pressed="true">発表者に追従中</button><button id="save">画像を保存</button><button id="post">Xに投稿</button></div>
 </div>
-<script src="content.js?v=202612030406" charset="utf-8"></script>
-<script src="content.local.js?v=202612030406" charset="utf-8"></script>
-<script src="build/audience.js?v=202612030406" charset="utf-8"></script>
+<script src="content.js?v=202612040730" charset="utf-8"></script>
+<script src="content.local.js?v=202612040730" charset="utf-8"></script>
+<script src="build/audience.js?v=202612040730" charset="utf-8"></script>
 </body>
 </html>
