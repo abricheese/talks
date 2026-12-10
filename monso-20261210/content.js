@@ -11,15 +11,15 @@ window.DECK = {
   talkMinutes: 10,
   publicUrl: "https://abricheese.github.io/talks/monso-20261210/",
   archiveAt: "2026-12-10T21:00:00+09:00",   // これを過ぎたら、参加者ページは登壇者に合わせずに自由にめくれる
-  keepWords: ["名探偵コナン", "ワールドトリガー", "あぶりチーズサーモン", "スマートグラス", "3Dスキャン", "盛り上がって", "XR Kaigi", "ELF-MN1", "ELF-SR2", "XREAL AURA", "Claude Duet", "Mr.インクレディブル", "エンディング", "クロマキー合成", "オフィシャルパートナー", "カンファレンス", "コミュニティ", "ハードウェア部門", "AIエージェント", "htmlプレゼン", "X API", "Android XR", "Obsidian", "VRChat", "どう使うか", "2025 AWARD受賞", "2024から出展", "mirai JAPANNEXT PARK", "Takumi-san@3Dcamera", "XGRIDS", "もくもく会", "ハッシュタグ入り", "声かけてください", "体験会を開催！"],
+  keepWords: ["名探偵コナン", "ワールドトリガー", "あぶりチーズサーモン", "スマートグラス", "3Dスキャン", "盛り上がって", "XR Kaigi", "ELF-MN1", "ELF-SR2", "XREAL AURA", "Claude Duetで制作！！", "Mr.インクレディブル", "エンディング", "クロマキー合成", "オフィシャルパートナー", "カンファレンス", "コミュニティ", "ハードウェア部門", "AIエージェント", "htmlプレゼン", "X API", "Android XR", "Obsidian", "VRChat", "どう使うか", "2025 AWARD受賞", "2024から出展", "mirai JAPANNEXT PARK", "Takumi-san@3Dcamera", "XGRIDS", "もくもく会", "ハッシュタグ入り", "声かけてください", "体験会を開催！", "注目デバイス①", "注目デバイス②", "11:00〜18:00", "12月13日（日）の", "増やしたい！", "2026オフィシャルパートナー！", "Xのポストまとめ"],
   pageQrPages: [0, 1],
   qrTarget: "post",
   ntfy: "https://ntfy.sh/abchee-monso-4k8wq2z",
   presenterKeyHash: "",
   feedEndpoint: "/api/x?talk=monso",   // Mac の wired.mjs が「#立ち飲み屋もんそ -is:retweet」で探す（環境変数は要らない）
   xSampleWhenDown: false,
-  postText: "",   // 03 のQRで開く投稿画面はハッシュタグだけ
-  xpostImage: "../monso-20261210/x-post-compose.png",
+  postFull: "わいわい #立ち飲み屋もんそ",   // 03 のQRと参加者ページの「Xに投稿」で開く投稿画面に入る文（本人が決めた）
+  xpostImage: "../monso-20261210/x-post-compose.png", xpostImageAr: 589 / 266,   // 本人のスクショ
   loopSteps: [{ id: "exp", label: "体験する" }, { id: "make", label: "学んで作る" }, { id: "show", label: "展示する" }],
   scenes: [
     { id: "p01", kind: "cover", title: "XR業界国内最大級のカンファレンスXR Kaigi 2026で登壇しました", coverLines: ["XR業界国内最大級のカンファレンス", "XR Kaigi 2026で登壇しました"], screen: ["【小】あぶち（@abricheese）"], photos: [], talk: [] },
@@ -56,12 +56,12 @@ window.DECK = {
     },
     // 写真：鮫さんの登壇、大悟先生の登壇。届いたら photos にこの順で入れる（それまでは何も出さない）
     {
-      id: "m09", title: "鹿児島からも登壇！",
+      id: "m09", title: "鹿児島からも登壇！", titleOneLine: 0.5,
       screen: ["【大】（見出し）", "【中】展示しながらつくるスマートグラス体験 〜AIエージェントとの共創実践〜", "【小】鮫島 歩", "【中】生徒と先生はAIをどう使うか―XR制作と企業連携の現場から", "【小】中村 太悟"],
       photos: [], talk: [],
     },
     // QR：posfie のまとめ。公開されたら photos に { src: "qr:（posfieのURL）", ar: 1, keep: [0, 0, 1, 1] } を入れる（それまでは何も出さない）
-    { id: "m10", title: "Xのポストまとめ作った！", screen: ["【大】（見出し）", "【小】XR Meetup Kagoshima関連のポストを集めた"], photos: [], talk: [] },
+    { id: "m10", title: "Xのポストまとめ作った！", titleOneLine: 0.5, screen: ["【大】（見出し）", "【小】XR Meetup Kagoshima関連のポストを集めた"], photos: [], talk: [] },
     {
       id: "m11", title: "私の登壇",
       screen: ["【大】（見出し）", "【中】地方も企業も ‐XRコミュニティを続ける工夫と生まれた変化‐", "【小】XR Meetup Kagoshima 共同代表　あぶち", "【小】3Dカメラマン　Takumi-san@3Dcamera（中村匠）　元Unity、現XGRIDS", "【小】45分を2人で半分ずつ"],
@@ -76,7 +76,7 @@ window.DECK = {
     // デモ：今AURAで見えているものをミラーリングで見せる（発表者ページの「Auraミラー」＝ A キー。投影の上にかぶせて出る）。
     // 動画は予備：届いたらこのフォルダに置いて、下の videoHere の行の頭の // を外し、ファイル名と ar（横÷縦）を合わせる。音は出さず、くり返し再生。
     // ミラーがうまくいかないときは、もう一度 A でミラーを消すと、このページの動画が見える
-    { id: "m13", title: "XREAL AURAで登壇！！", titleOneLine: 0.55, screen: ["【大】（見出し）"], talk: [],
+    { id: "m13", title: "XREAL AURAで登壇！！", titleOneLine: 0.45, screen: ["【大】（見出し）"], talk: [],
       // photos: [{ src: "../monso-20261210/aura-view.mp4", ar: 16 / 9, keep: [0, 0, 1, 1] }],   // videoHere
       photos: [],
     },
