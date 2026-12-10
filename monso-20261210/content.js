@@ -112,3 +112,5 @@ window.DECK = {
 // 表紙・自己紹介は霧島の丘、03 は X投稿の場所、12 は3本の柱の広場、18 は XR Kaigi のおわりと同じ浜
 window.DECK.scenesAll = window.DECK.scenes;
 window.DECK.sceneIdx = [0, 1, 27, 4, 5, 12, 13, 14, 15, 16, 22, 23, 19, 20, 18, 17, 25, 26];
+// 場所の番号（oneworld）。30〜40 は、もんそのために作った場所（src/owmonso.js）
+window.DECK.placeIds = [0, 1, 26, 4, 5, 30, 31, 32, 33, 34, 35, 3, 36, 37, 38, 39, 40, 24];
