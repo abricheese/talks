@@ -117,4 +117,6 @@ window.DECK.sceneIdx = [0, 1, 27, 4, 5, 12, 13, 14, 15, 16, 22, 23, 19, 20, 18, 
 window.DECK.auraBlank = [5,6,7,8,9,10,11,12,13,14,15,16,17];   // Aura の立体表示は前の版の背景なので、内容と合う背景がないページ（06〜11、13〜17）では背景を出さない
 window.DECK.auraNear = { s: 1, sz: 1 };   // Aura の中から見た背景は、奥行きをつぶさず実寸の立体で
 window.DECK.placeIds = [0,1,26,4,5,30,31,32,33,34,35,41,42,37,38,39,40,43];
+window.DECK.auraPlace = { 31: 30, 41: 35, 42: 35 };
+window.DECK.noUiWob = true;
 window.DECK.poster07 = "../monso-20261210/m07-connpass.png";
