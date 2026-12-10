@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612100958"; if (V === "dev" || !window.fetch) return;
+  var V = "202612101019"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -127,8 +127,8 @@ footer { border-top: 1px solid var(--line); position: relative; z-index: 2; back
 <div id="screens" hidden><div class="box"><h2>投影画面を選ぶ</h2><p class="msg"></p><ul></ul><button data-act="close-screens">閉じる</button></div></div>
 <button id="fs-hint" class="primary" data-act="fs" hidden>この画面も全画面にする</button>
 <button id="fs-proj" class="primary" data-act="fs-proj" hidden>スクリーンを全画面にする（Enter）</button>
-<script src="content.js?v=202612100958" charset="utf-8"></script>
-<script src="content.local.js?v=202612100958" charset="utf-8"></script>
+<script src="content.js?v=202612101019" charset="utf-8"></script>
+<script src="content.local.js?v=202612101019" charset="utf-8"></script>
 <script>
   // 確認用の小さな投影：スクリーンと同じ縦横比で作り、枠の中に全体が収まるように縮める（はみ出さない）
   addEventListener("load", () => {
@@ -143,6 +143,6 @@ footer { border-top: 1px solid var(--line); position: relative; z-index: 2; back
     new ResizeObserver(fit).observe(box); fit();
   });
 </script>
-<script src="build/presenter.js?v=202612100958" charset="utf-8"></script>
+<script src="build/presenter.js?v=202612101019" charset="utf-8"></script>
 </body>
 </html>
