@@ -24,7 +24,7 @@
 // - Mac の 127.0.0.1:8787 だけで待ち受け、abricheese.github.io と localhost のページにだけ答える
 // - 止めるときは Control + C
 import { createServer } from "node:http";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -235,6 +235,33 @@ function busSend(req, res) {
   });
 }
 
+// Aura のミラーリング（scrcpy）を Mac で起動する。発表者画面のボタンから「起動して」とだけ頼める。
+//   - 起動するコマンドと引数はここに固定（ページからは何も渡せない。届いた中身は読まない）
+//   - この Mac の中から届いた POST で、発表者画面のページ（abricheese.github.io か localhost）からのものだけ受ける
+//   - ウィンドウ名は「Aura Mirror」（発表者画面の「Auraの画面を選ぶ」で、この名前のウィンドウを選ぶ）
+const MIRROR_ARGS = ["--window-title=Aura Mirror"];
+const BIN_ENV = { ...process.env, PATH: [process.env.PATH, "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean).join(":") };
+let mirrorProc = null;
+const mirrorRunning = () => Boolean(mirrorProc && mirrorProc.exitCode === null && !mirrorProc.killed);
+function mirrorApi(req, res, start) {
+  const ra = req.socket.remoteAddress || "", inside = ra === "127.0.0.1" || ra === "::1" || ra === "::ffff:127.0.0.1";
+  if (!inside || (start && !okOrigin(req.headers.origin))) { res.writeHead(403); res.end(); return; }
+  if (!start) return json(res, 200, { ok: true, running: mirrorRunning() }, req);
+  if (mirrorRunning()) return json(res, 200, { ok: true, running: true, state: "already", msg: "Aura Mirror はもう開いています" }, req);
+  execFile("adb", ["devices"], { timeout: 4000, env: BIN_ENV }, (err, out) => {
+    if (err && err.code === "ENOENT") return json(res, 200, { ok: false, state: "noadb", msg: "adb が見つかりません（brew install --cask android-platform-tools）" }, req);
+    const rows = String(out || "").split("\n").slice(1).map(l => l.trim()).filter(Boolean);
+    if (!rows.some(l => /\tdevice$/.test(l))) return json(res, 200, { ok: false, state: "noaura", msg: rows.some(l => /unauthorized/.test(l)) ? "Aura で「USB デバッグを許可」を押してください" : "Aura が USB でつながっていません" }, req);
+    let done = false; const say = body => { if (!done) { done = true; json(res, 200, body, req); } };
+    let pr;
+    try { pr = spawn("scrcpy", MIRROR_ARGS, { stdio: "ignore", env: BIN_ENV }); } catch (e) { return say({ ok: false, state: "failed", msg: "scrcpy を起動できませんでした" }); }
+    mirrorProc = pr;
+    pr.on("error", e => { if (mirrorProc === pr) mirrorProc = null; say(e.code === "ENOENT" ? { ok: false, state: "noscrcpy", msg: "scrcpy が見つかりません（brew install scrcpy）" } : { ok: false, state: "failed", msg: "scrcpy を起動できませんでした" }); });
+    pr.on("exit", code => { if (mirrorProc === pr) mirrorProc = null; console.log("Aura Mirror（scrcpy）：終わりました"); say({ ok: false, state: "failed", msg: "scrcpy がすぐ終わりました（終了コード " + code + "）。Aura の接続を確かめてください" }); });
+    setTimeout(() => { if (!done) console.log("Aura Mirror（scrcpy）：起動しました"); say({ ok: true, running: true, state: "started", msg: "Aura Mirror を起動しました" }); }, 1800);
+  });
+}
+
 // /api/ で始まる道を受け持つ。受け持ったら true
 export function handleApi(req, res) {
   const path = new URL(req.url, "http://x").pathname;
@@ -244,6 +271,8 @@ export function handleApi(req, res) {
   if (path.endsWith("/api/x") || (replayOn && path.endsWith("/api/x/restart"))) { feed(req, res); return true; }
   if (path.endsWith("/api/bus/events")) { busEvents(req, res); return true; }
   if (path.endsWith("/api/bus") && req.method === "POST") { busSend(req, res); return true; }
+  if (path.endsWith("/api/mirror/start") && req.method === "POST") { mirrorApi(req, res, true); return true; }
+  if (path.endsWith("/api/mirror") && req.method === "GET") { mirrorApi(req, res, false); return true; }
   return false;
 }
 

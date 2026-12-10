@@ -97,6 +97,7 @@ GitHub Pages の発表者画面と aura.html のまま使える（localhost の�
 4. 発表者画面が「Aura：有線でつながっています」（ネットもあれば「ネットと有線で」）になれば OK。
 
 - 中継（wired.mjs）は Mac の 127.0.0.1:8787 だけで待ち受け、abricheese.github.io と localhost のページからしか読み書きできない。
+- Aura のミラーリング：発表者画面の上の黄色い帯の「Aura Mirror を起動」を押すと、中継が Mac で `scrcpy --window-title="Aura Mirror"` を起動する（引数は中継の中に固定。ページからは起動を頼めるだけ）。そのあと「Auraの画面を選ぶ」で Aura Mirror のウィンドウを選ぶ。帯は選ぶまで消えない。scrcpy は `brew install scrcpy`。
 - server.mjs も同じ中継を持つので、ネットが全くない時（下）は server.mjs だけ動かせばよい。
 - Aura がネットに出られないときは、Aura で送ったページを Mac が代わりに参加者へ配信する（Mac がネットにつながっていれば）。
 
