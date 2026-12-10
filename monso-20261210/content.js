@@ -43,11 +43,11 @@ window.DECK = {
       screen: ["【大】（見出し）", "【中】裸眼立体視ELFの新型を体験", "【中】期待通りの高性能", "【小】ELF-SR2より画素の密度が上がってる", "【小】値段は約10分の1", "【中】明日届く！楽しみ！！"],
       photos: [], talk: ["1つ目は、ELF-MN1です。ELFは、メガネをかけなくても立体に見えるディスプレイで、ELF-MN1はその新型です。触ってみたら、期待通りの高性能でした。これまでのELF-SR2より画素の密度が上がっていて、値段は約10分の1。私も買って、明日届きます。楽しみです！"],
     },
-    // QR：申込みページ（connpass）。URL が決まったら photos に { src: "qr:（URL）", ar: 1, keep: [0, 0, 1, 1] } を入れる（それまでは何も出さない）
+    // QR：申込みページ（connpass。12/10 本人のURL）
     {
       id: "m07", title: "早速ELF-MN1体験会を開催！", titleOneLine: 0.5,
       screen: ["【大】（見出し）", "【中】12月13日（日）のもくもく会にて", "【小】11:00〜18:00　mirai JAPANNEXT PARK"],
-      photos: [], talk: ["届いたら、さっそく体験会を開きます。12月13日の日曜、mirai JAPANNEXT PARKのもくもく会の中でやるので、11時から18時まで触れます。申込みは、このQRのconnpassからどうぞ。"],
+      photos: [{ src: "qr:https://xrm-kagoshima.connpass.com/event/409637/", ar: 1, keep: [0, 0, 1, 1] }], talk: ["届いたら、さっそく体験会を開きます。12月13日の日曜、mirai JAPANNEXT PARKのもくもく会の中でやるので、11時から18時まで触れます。申込みは、このQRのconnpassからどうぞ。"],
     },
     // 写真：本人のAURA（縦横比はそのまま）
     {
@@ -61,8 +61,8 @@ window.DECK = {
       screen: ["【大】（見出し）", "【中】展示しながらつくるスマートグラス体験 〜AIエージェントとの共創実践〜", "【小】鮫島 歩", "【中】生徒と先生はAIをどう使うか―XR制作と企業連携の現場から", "【小】中村 太悟"],
       photos: [{ src: "../monso-20261210/talk-same.jpg", ar: 1050 / 1400, keep: [0, 0, 1, 1] }, { src: "../monso-20261210/talk-daigo.jpg", ar: 1400 / 1050, keep: [0, 0, 1, 1] }], talk: ["XR Kaigiには、鹿児島からほかに2人が登壇しました。1人は、XR Meetup Kagoshimaのもう一人の共同代表の鮫さん、鮫島歩さんです。展示しながらスマートグラスの体験をつくっていく話を、AIエージェントとの共創という切り口で話していました。もう1人は中村太悟先生で、生徒と先生がAIをどう使っているかを、XR制作と企業連携の現場から話していました。"],
     },
-    // QR：posfie のまとめ。公開されたら photos に { src: "qr:（posfieのURL）", ar: 1, keep: [0, 0, 1, 1] } を入れる（それまでは何も出さない）
-    { id: "m10", title: "Xのポストまとめ作った！", titleOneLine: 0.5, screen: ["【大】（見出し）", "【小】XR Meetup Kagoshima関連のポストを集めた"], photos: [], talk: ["XR Meetup Kagoshima関連のXのポストを、posfieにまとめました。QRから見られるので、会場の雰囲気を見てみてください。"] },
+    // QR：posfie のまとめ（12/10 本人のURL）
+    { id: "m10", title: "Xのポストまとめ作った！", titleOneLine: 0.5, screen: ["【大】（見出し）", "【小】XR Meetup Kagoshima関連のポストを集めた"], photos: [{ src: "qr:https://posfie.com/@abricheese/p/OCg7oCc", ar: 1, keep: [0, 0, 1, 1] }], talk: ["XR Meetup Kagoshima関連のXのポストを、posfieにまとめました。QRから見られるので、会場の雰囲気を見てみてください。"] },
     {
       id: "m11", title: "私の登壇",
       screen: ["【大】（見出し）", "【中】地方も企業も ‐XRコミュニティを続ける工夫と生まれた変化‐", "【小】XR Meetup Kagoshima 共同代表　あぶち", "【小】3Dカメラマン　Takumi-san@3Dcamera（中村匠）　元Unity、現XGRIDS", "【小】45分を2人で半分ずつ"],
