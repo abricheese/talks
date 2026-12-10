@@ -11,7 +11,7 @@ window.DECK = {
   talkMinutes: 10,
   publicUrl: "https://abricheese.github.io/talks/monso-20261210/",
   archiveAt: "2026-12-10T21:00:00+09:00",   // これを過ぎたら、参加者ページは登壇者に合わせずに自由にめくれる
-  keepWords: ["名探偵コナン", "ワールドトリガー", "あぶりチーズサーモン", "スマートグラス", "3Dスキャン", "XR Kaigi", "XR Meetup Kagoshima", "ELF-MN1", "ELF-SR2", "XREAL AURA", "Claude Duet", "ミスターインクレディブル", "エンディング", "クロマキー合成", "オフィシャルパートナー", "カンファレンス", "コミュニティ", "ハードウェア部門", "AIエージェント", "htmlプレゼン", "X API", "音声入力", "台本Doc", "チャンネル", "どう使うか", "2025 AWARD受賞", "2026 オフィシャルパートナー", "2024 出展"],
+  keepWords: ["名探偵コナン", "ワールドトリガー", "あぶりチーズサーモン", "スマートグラス", "3Dスキャン", "XR Kaigi", "ELF-MN1", "ELF-SR2", "XREAL AURA", "Claude Duet", "ミスターインクレディブル", "エンディング", "クロマキー合成", "オフィシャルパートナー", "カンファレンス", "コミュニティ", "ハードウェア部門", "AIエージェント", "htmlプレゼン", "X API", "音声入力", "台本Doc", "チャンネル", "どう使うか", "2025 AWARD受賞", "2026 オフィシャルパートナー", "2024 出展", "やらなくても使える", "3Dまで"],
   pageQrPages: [0, 1],
   qrTarget: "post",
   ntfy: "https://ntfy.sh/abchee-monso-4k8wq2z",
@@ -58,8 +58,11 @@ window.DECK = {
       screen: ["【大】（見出し）", "【中】自分が楽しむ", "【中】好きなことに熱狂する", "【中】仲間を増やして支えてもらう"],
       photos: [{ src: "../monso-20261210/loop.png", ar: 1.135, keep: [0, 0, 1, 1] }], talk: [],
     },
-    // 動画：AURAの視界。届いたら photos に入れる（それまでは何も出さない）
-    { id: "m12", title: "XREAL AURAで登壇", screen: ["【大】（見出し）"], photos: [], talk: [] },
+    // 動画：AURAの視界。届いたらこのフォルダに置いて、下の videoHere の行の頭の // を外し、ファイル名と ar（横÷縦）を合わせる（それまでは何も出さない）。音は出さず、くり返し再生
+    { id: "m12", title: "XREAL AURAで登壇", titleOneLine: 0.55, screen: ["【大】（見出し）"], talk: [],   // titleOneLine：狭い画面で「登壇」だけ2行目に落ちないよう、少し小さくしてでも1行に
+      // photos: [{ src: "../monso-20261210/aura-view.mp4", ar: 16 / 9, keep: [0, 0, 1, 1] }],   // videoHere
+      photos: [],
+    },
     {
       id: "m13", title: "全部Claude Duet",
       screen: ["【大】（見出し）", "【中】中身と表示でチャンネルを分ける", "【小】スライド作成：話す内容を台本Docに", "【小】htmlプレゼン：表示の仕組み", "【小】約6日、コードはほぼ書かず音声入力で指示"],

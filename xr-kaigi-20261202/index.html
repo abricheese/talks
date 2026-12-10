@@ -5,7 +5,7 @@
 <script>
 /* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
 (function () {
-  var V = "202612100324"; if (V === "dev" || !window.fetch) return;
+  var V = "202612100346"; if (V === "dev" || !window.fetch) return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
     var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
@@ -48,7 +48,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .kind-cover li { display: inline-block; margin-right: 8px; color: var(--warm); border-color: rgba(255,196,107,.5); border-radius: 999px; }
 .kind-cover ul { display: block; }
 .card .photos { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; transform: translateZ(40px); }
-.card .photos img { flex: 1 1 260px; min-width: 0; max-width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(127,227,196,.35); }
+.card .photos img, .card .photos video { flex: 1 1 260px; min-width: 0; max-width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(127,227,196,.35); }
 .card .photos.many img { flex-basis: 140px; }
 @media (max-width: 699px) {
   .card .photos.many { display: grid; grid-template-columns: repeat(var(--c), 1fr); gap: 8px; }
@@ -137,8 +137,8 @@ header button.loading::before { content: ""; display: inline-block; width: .95em
   <nav><button id="prev" aria-label="前へ">‹</button><div id="pos"></div><button id="next" aria-label="次へ">›</button></nav>
   <div class="bar"><button id="follow" aria-pressed="true">発表者に追従中</button><button id="save">画像を保存</button><button id="post">Xに投稿</button></div>
 </div>
-<script src="content.js?v=202612100324" charset="utf-8"></script>
-<script src="content.local.js?v=202612100324" charset="utf-8"></script>
-<script src="build/audience.js?v=202612100324" charset="utf-8"></script>
+<script src="content.js?v=202612100346" charset="utf-8"></script>
+<script src="content.local.js?v=202612100346" charset="utf-8"></script>
+<script src="build/audience.js?v=202612100346" charset="utf-8"></script>
 </body>
 </html>
