@@ -11,6 +11,7 @@ window.DECK = {
   talkMinutes: 10,
   publicUrl: "https://abricheese.github.io/talks/monso-20261210/",
   archiveAt: "2026-12-10T21:00:00+09:00",   // これを過ぎたら、参加者ページは登壇者に合わせずに自由にめくれる
+  cutBefore: ["XREAL AURA", "体験会を開催"],   // 見出しが狭い画面で語の途中で折れないよう、ここでは切れる
   keepWords: ["名探偵コナン", "ワールドトリガー", "あぶりチーズサーモン", "スマートグラス", "3Dスキャン", "盛り上がって", "XR Kaigi", "ELF-MN1", "ELF-SR2", "XREAL AURA", "Claude Duetで制作！！", "Mr.インクレディブル", "エンディング", "クロマキー合成", "オフィシャルパートナー", "カンファレンス", "コミュニティ", "ハードウェア部門", "AIエージェント", "htmlプレゼン", "X API", "Android XR", "Obsidian", "VRChat", "どう使うか", "2025 AWARD受賞", "2024から出展", "mirai JAPANNEXT PARK", "Takumi-san@3Dcamera", "XGRIDS", "もくもく会", "ハッシュタグ入り", "声かけてください", "体験会を開催！", "注目デバイス①", "注目デバイス②", "11:00〜18:00", "12月13日（日）の", "増やしたい！", "2026オフィシャルパートナー！", "Xのポストまとめ"],
   pageQrPages: [0, 1],
   qrTarget: "post",
