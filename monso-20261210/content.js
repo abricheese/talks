@@ -111,4 +111,4 @@ window.DECK = {
 // 背景の場所：XR Kaigi の世界のどの場所を各ページに使うか（oneworld.js の ORDER の何番目か）。
 // 表紙・自己紹介は霧島の丘、03 は X投稿の場所、12 は3本の柱の広場、18 は XR Kaigi のおわりと同じ浜
 window.DECK.scenesAll = window.DECK.scenes;
-window.DECK.sceneIdx = [0, 1, 27, 2, 5, 12, 13, 14, 15, 16, 22, 23, 19, 20, 18, 17, 25, 26];
+window.DECK.sceneIdx = [0, 1, 27, 4, 5, 12, 13, 14, 15, 16, 22, 23, 19, 20, 18, 17, 25, 26];
