@@ -53,25 +53,31 @@ const cors = req => okOrigin(req.headers.origin)
   : {};
 
 // ---- X 投稿の取得（ブラウザから見られている間だけ問い合わせる）
-const posts = [];
-let newest = "", lastAsked = 0, lastError = "", readCount = 0, timer = null;
+// 講演ごとの検索条件。ページが /api/x?talk=monso のように名乗る（content.js の feedEndpoint）。名乗らなければ XR Kaigi。Mac で環境変数を変えなくてよい
+const TALKS = {
+  "": { query, startAt, tags: "#XRKaigi #XRm鹿児島" },
+  monso: { query: "#立ち飲み屋もんそ -is:retweet", startAt: Date.parse("2026-12-10T18:30:00+09:00"), tags: "#立ち飲み屋もんそ" },   // 12/10 エンジニア立ち飲み屋 もんそ
+};
+const states = new Map();
+const stateOf = name => { if (!Object.hasOwn(TALKS, name)) name = ""; let st = states.get(name); if (!st) states.set(name, st = { name, ...TALKS[name], posts: [], newest: "", lastAsked: 0, lastError: "", timer: null, mockN: 0 }); return st; };
+let readCount = 0;
 
-async function pull() {
-  if (Date.now() - lastAsked > 60000) { clearInterval(timer); timer = null; return; }   // 誰も見ていなければ止める
-  if (readCount >= maxPosts) { lastError = "上限に達したので取得を止めました"; return; }
-  if (mock) { addMock(); return; }
+async function pull(st) {
+  if (Date.now() - st.lastAsked > 60000) { clearInterval(st.timer); st.timer = null; return; }   // 誰も見ていなければ止める
+  if (readCount >= maxPosts) { st.lastError = "上限に達したので取得を止めました"; return; }
+  if (mock) { addMock(st); return; }
   const url = new URL("https://api.x.com/2/tweets/search/recent");
-  url.searchParams.set("query", query);
+  url.searchParams.set("query", st.query);
   url.searchParams.set("max_results", "50");
   url.searchParams.set("tweet.fields", "created_at,attachments");
   url.searchParams.set("expansions", "author_id,attachments.media_keys");
   url.searchParams.set("user.fields", "name,username,profile_image_url");
   url.searchParams.set("media.fields", "url,preview_image_url,type");
-  if (newest) url.searchParams.set("since_id", newest);
-  else url.searchParams.set("start_time", new Date(Math.min(startedAt - 30 * 60000, startAt)).toISOString());   // 初回だけ。昨日などは取りに行かない
+  if (st.newest) url.searchParams.set("since_id", st.newest);
+  else url.searchParams.set("start_time", new Date(Math.min(startedAt - 30 * 60000, st.startAt)).toISOString());   // 初回だけ。昨日などは取りに行かない
   try {
     const r = await fetch(url, { headers: { authorization: "Bearer " + token } });
-    if (!r.ok) { lastError = "X API " + r.status; return; }
+    if (!r.ok) { st.lastError = "X API " + r.status; return; }
     const data = await r.json();
     const users = new Map((data.includes?.users || []).map(u => [u.id, u]));
     const media = new Map((data.includes?.media || []).map(m => [m.media_key, m]));
@@ -81,20 +87,19 @@ async function pull() {
       return { id: t.id, name: u.name || "", user: u.username || "", icon: u.profile_image_url || "", text: t.text.replace(/\s*https:\/\/t\.co\/\S+$/g, ""), image: m ? (m.url || m.preview_image_url || "") : "" };
     });
     readCount += fresh.length;
-    if (data.meta?.newest_id) newest = data.meta.newest_id;
-    posts.push(...fresh);
-    while (posts.length > 100) posts.shift();
-    lastError = "";
-    if (fresh.length) console.log(`X: ${fresh.length}件（累計 ${readCount}件、概算 $${(readCount * 0.015).toFixed(2)} 以下）`);
-  } catch (e) { lastError = "X API に届かない: " + e.message; }
+    if (data.meta?.newest_id) st.newest = data.meta.newest_id;
+    st.posts.push(...fresh);
+    while (st.posts.length > 100) st.posts.shift();
+    st.lastError = "";
+    if (fresh.length) console.log(`X${st.name ? "（" + st.name + "）" : ""}: ${fresh.length}件（累計 ${readCount}件、概算 $${(readCount * 0.015).toFixed(2)} 以下）`);
+  } catch (e) { st.lastError = "X API に届かない: " + e.message; }
 }
 
-let mockN = 0;
-function addMock() {
+function addMock(st) {
   if (Math.random() < 0.5) return;
-  mockN++;
-  posts.push({ id: String(BigInt(idAt(Date.now())) + BigInt(mockN)), name: "テスト" + mockN, user: "test" + mockN, icon: "", text: `（テスト投稿 ${mockN}） #XRKaigi #XRm鹿児島`, image: "" });
-  newest = posts[posts.length - 1].id;
+  st.mockN++;
+  st.posts.push({ id: String(BigInt(idAt(Date.now())) + BigInt(st.mockN)), name: "テスト" + st.mockN, user: "test" + st.mockN, icon: "", text: `（テスト投稿 ${st.mockN}） ${st.tags}`, image: "" });
+  st.newest = st.posts[st.posts.length - 1].id;
 }
 
 // ---- X投稿の再生（12/2 本人：登壇の日の投稿を順番に拾って、1つずつポンポン出す。ホテルでの撮り直し用）
@@ -185,17 +190,18 @@ function replayFeed(req, res) {
 }
 
 function feed(req, res) {
-  if (replayOn) return replayFeed(req, res);
-  lastAsked = Date.now();
-  const since = new URL(req.url, "http://x").searchParams.get("since_id") || "";
+  const q = new URL(req.url, "http://x").searchParams, st = stateOf(q.get("talk") || "");
+  if (replayOn && !st.name) return replayFeed(req, res);
+  st.lastAsked = Date.now();
+  const since = q.get("since_id") || "";
   if (!token && !mock) return json(res, 503, { ok: false, error: "X_BEARER_TOKEN がありません" }, req);
-  if (!timer) { pull(); timer = setInterval(pull, interval); }
-  if (lastError && !posts.length) return json(res, 502, { ok: false, error: lastError }, req);
-  // since_id がない＝ページを開いた（読み込み直した）ところ。12:00前ならその時刻、12:00を過ぎていれば12:00から
-  const from = since || idAt(Math.min(Date.now(), startAt));
-  const list = posts.filter(p => BigInt(p.id) > BigInt(from)).slice(-50);
-  const last = posts.length ? posts[posts.length - 1].id : "";
-  json(res, 200, { ok: true, posts: list, newest: last && BigInt(last) > BigInt(from) ? last : from, warning: lastError || undefined }, req);
+  if (!st.timer) { pull(st); st.timer = setInterval(() => pull(st), interval); }
+  if (st.lastError && !st.posts.length) return json(res, 502, { ok: false, error: st.lastError }, req);
+  // since_id がない＝ページを開いた（読み込み直した）ところ。始まる前ならその時刻、始まりを過ぎていれば始まりの時刻から
+  const from = /^\d+$/.test(since) ? since : idAt(Math.min(Date.now(), st.startAt));
+  const list = st.posts.filter(p => BigInt(p.id) > BigInt(from)).slice(-50);
+  const last = st.posts.length ? st.posts[st.posts.length - 1].id : "";
+  json(res, 200, { ok: true, posts: list, newest: last && BigInt(last) > BigInt(from) ? last : from, warning: st.lastError || undefined }, req);
 }
 
 function json(res, status, body, req) {

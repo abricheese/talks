@@ -109,3 +109,10 @@ GitHub Pages の発表者画面と aura.html のまま使える（localhost の�
 
 `src/` を編集したら `node build.mjs`（three・qrcode-generator・budoux・@mediapipe/tasks-vision・esbuild が必要）。`build/` が本番用、`build-artifact/` は claude.ai の確認用ページ用。
 切り抜きのモデルと wasm は `vendor/mediapipe/` に同梱している（外のサイトに頼らない）。
+
+## 別の講演のページ（もんそ 12/10）
+
+`monso-20261210/` は中身（content.js）だけを持ち、表示の仕組み（build・img・models・scans・vendor）はこのフォルダのものを `<base>` で使う。
+同じ `node xr-kaigi-20261202/server.mjs` のまま `http://localhost:8787/monso-20261210/presenter.html` を開く。
+X 投稿は、ページが `/api/x?talk=monso` と名乗るので、中継（wired.mjs / server.mjs）が `#立ち飲み屋もんそ -is:retweet` で探す（環境変数は変えなくてよい。XR Kaigi のページは今までどおり `X_QUERY`）。
+投稿が流れないときの保険：発表者ページを `presenter.html?mockx` で開く（投影にも引き継ぐ。見本の投稿が流れる）。中継ごと見本にするなら `X_MOCK=1`。
