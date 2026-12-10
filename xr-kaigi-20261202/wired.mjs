@@ -57,6 +57,7 @@ const cors = req => okOrigin(req.headers.origin)
 const TALKS = {
   "": { query, startAt, tags: "#XRKaigi #XRm鹿児島" },
   monso: { query: "#立ち飲み屋もんそ -is:retweet", startAt: Date.parse("2026-12-10T18:30:00+09:00"), tags: "#立ち飲み屋もんそ" },   // 12/10 エンジニア立ち飲み屋 もんそ
+  furikaeri: { query: "#テックカンファレンス振り返り会 -is:retweet", startAt: Date.parse("2026-12-15T18:30:00+09:00"), tags: "#テックカンファレンス振り返り会" },   // 12/15 テックイベント振り返り会
 };
 const states = new Map();
 const stateOf = name => { if (!Object.hasOwn(TALKS, name)) name = ""; let st = states.get(name); if (!st) states.set(name, st = { name, ...TALKS[name], posts: [], newest: "", lastAsked: 0, lastError: "", timer: null, mockN: 0 }); return st; };

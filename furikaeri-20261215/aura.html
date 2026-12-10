@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<base href="../xr-kaigi-20261202/">
+<script>
+/* 公開のたびに最新を読む：ブラウザに古いページが残っていたら、新しい版の印を付けて開き直す（version.txt は公開のときに書く） */
+(function () {
+  var V = "202612102345"; if (V === "dev" || !window.fetch) return;
+  fetch("../furikaeri-20261215/version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+    t = (t || "").trim(); if (!/^[0-9]{8,14}$/.test(t) || t === V) return;
+    var u = new URL(location.href); if (u.searchParams.get("_v") === t) return;
+    u.searchParams.set("_v", t); location.replace(u.href);
+  }).catch(function () {});
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>振り返り会 Aura</title>
+<style>
+:root { --ink:#eef7f5; --sub:#9db3b8; --teal:#7fe3c4; --warm:#ffc46b;
+  --font: "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP",sans-serif; }
+html, body { margin: 0; height: 100%; background: #070c12; color: var(--ink); font-family: var(--font); overflow: hidden; }
+#view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#ui { position: fixed; left: 16px; top: 16px; width: min(460px, calc(100% - 32px)); padding: 14px 18px;
+  background: rgba(6,14,20,.82); border: 1px solid rgba(127,227,196,.35); border-radius: 22px; backdrop-filter: blur(8px); }
+#ui h1 { margin: 0 0 4px; font-size: 18px; color: var(--teal); letter-spacing: .06em; }
+#page { font-size: 16px; font-weight: 800; margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#enter { width: 100%; font: 800 24px var(--font); padding: 14px; border-radius: 16px; border: 0; background: var(--teal); color: #052019; cursor: pointer; }
+#enter:disabled { background: #2b3b40; color: var(--sub); cursor: default; }
+#why { color: var(--warm); font-size: 15px; margin-top: 8px; min-height: 1em; }
+#link { color: var(--sub); font-size: 14px; margin-top: 6px; } #link[data-ok="1"] { color: var(--teal); }
+.help { color: var(--sub); font-size: 13px; margin-top: 8px; line-height: 1.6; }
+.in-xr #ui { display: none; }
+#reset, .pg { margin-top: 8px; width: 100%; font: 700 15px var(--font); padding: 8px; border-radius: 12px; border: 1px solid rgba(127,227,196,.4); background: transparent; color: var(--teal); cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="ui">
+  <h1>Aura 発表者ビュー</h1>
+  <div id="page"></div>
+  <button id="enter">空間で開く</button>
+  <button id="bgsel" class="pg">背景</button>
+  <button id="uisel" class="pg">文字の板</button>
+  <div id="why"></div>
+  <div id="link"></div>
+  <button id="reset" class="sub">手元の板を最初の位置に戻す</button>
+  <button id="timer-btn" class="sub">残り時間を計る／止める</button>
+  <div class="help">入った場所が舞台の中心、向いている方向が客席になります。文字は客席の頭の上に、スクリーン・台本と残り時間・X投稿の板は手元より少し上の左右に浮かびます。<br>ページ送り：つまんだまま手を左右に15cmほど払って離す（右へ＝次、左へ＝前）。つまむだけでは送りません<br>左の手のひらを顔に向ける：手首にボタン（右手の人差し指で押す）。移動＝板を動かすモード、計る／止める＝残り時間、戻す＝板を最初の位置へ<br>手を上げて文字を指す：文字が光る　握る：今の場所を中心にし直す<br>この画面ではドラッグで見回せます（矢印キーでページ送り）
+<br>背景：左の手のひらを顔に向けて出るボタンの右下の 背景あり／背景なし で、背景の世界を出す・消す（パススルーとVRの切り替え）</div>
+<script src="../furikaeri-20261215/content.js?v=202612102345" charset="utf-8"></script>
+<script src="../furikaeri-20261215/content.local.js?v=202612102345" charset="utf-8"></script>
+<script src="build/aura.js?v=202612102345" charset="utf-8"></script>
+</body>
+</html>
