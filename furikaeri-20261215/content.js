@@ -12,8 +12,11 @@ window.DECK = {
  "textLevels": {
   "大": 1,
   "中": 0.6,
-  "小": 0.4
+  "小": 0.5
  },
+ "fillLayout": true,
+ "standKeep": 0.78,
+ "noIndent": true,
  "talkMinutes": 10,
  "publicUrl": "https://abricheese.github.io/talks/furikaeri-20261215/",
  "archiveAt": "2026-12-15T21:00:00+09:00",
@@ -546,9 +549,9 @@ window.DECK = {
  ]
 };
 window.DECK.scenesAll = window.DECK.scenes;
-// 元の何番目か（Aura の背景のセットの対応）と、場所の番号（oneworld）。30〜43 はもんその場所、11・17・16・23 は XR Kaigi の場所
+// 元の何番目か（Aura の背景のセットの対応）と、場所の番号（oneworld）。50 は振り返り会の 07（06 の右隣）。30〜43 はもんその場所、11・17・16・23 は XR Kaigi の場所
 window.DECK.sceneIdx = [0, 1, 27, 4, 5, 12, 14, 15, 16, 22, 23, 11, 16, 20, 19, 25, 26];
-window.DECK.placeIds = [0, 1, 26, 4, 5, 30, 32, 33, 34, 35, 41, 11, 17, 16, 42, 23, 43];
+window.DECK.placeIds = [0, 1, 26, 4, 5, 30, 50, 33, 34, 35, 41, 11, 17, 16, 42, 23, 43];
 window.DECK.auraBlank = [5, 6, 7, 8, 9, 10, 14];
 window.DECK.auraNear = { s: 1, sz: 1 };
 window.DECK.auraPlace = { 41: 35, 42: 35 };
