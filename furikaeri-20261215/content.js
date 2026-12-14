@@ -549,10 +549,10 @@ window.DECK = {
  ]
 };
 window.DECK.scenesAll = window.DECK.scenes;
-// 元の何番目か（Aura の背景のセットの対応）と、場所の番号（oneworld）。50 は振り返り会の 07（06 の右隣）。30〜43 はもんその場所、11・17・16・23 は XR Kaigi の場所
+// 元の何番目か（Aura の背景のセットの対応）と、場所の番号（oneworld）。50 は振り返り会の 07（06 の右隣）、51〜56 は 12〜17（広間のテーブルの上の鹿児島の町、owfuri.js）。30〜43 はもんその場所、11・17・16・23 は XR Kaigi の場所
 window.DECK.sceneIdx = [0, 1, 27, 4, 5, 12, 14, 15, 16, 22, 23, 11, 16, 20, 19, 25, 26];
-window.DECK.placeIds = [0, 1, 26, 4, 5, 30, 50, 33, 34, 35, 41, 11, 17, 16, 42, 23, 43];
-window.DECK.auraBlank = [5, 6, 7, 8, 9, 10, 14];
+window.DECK.placeIds = [0, 1, 26, 4, 5, 30, 50, 33, 34, 35, 41, 51, 52, 53, 54, 55, 56];
+window.DECK.auraBlank = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 window.DECK.auraNear = { s: 1, sz: 1 };
-window.DECK.auraPlace = { 41: 35, 42: 35 };
+window.DECK.auraPlace = { 41: 35, 42: 35, 51: 35, 52: 35, 53: 35, 54: 35, 55: 35, 56: 35 };   // 12〜17（テーブルの上の町）は、Aura では広間の舞台の立ち位置のまま
 window.DECK.noUiWob = true;
