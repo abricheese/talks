@@ -29,7 +29,7 @@ function portalMat() {
   return new THREE.ShaderMaterial({
     uniforms: { map: { value: null }, res: { value: new THREE.Vector2(1, 1) }, k: { value: 0 }, lens: { value: 0 }, crop: { value: new THREE.Vector2(1, 1) } }, toneMapped: false, fog: false,
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform sampler2D map; uniform vec2 res; uniform vec2 crop; uniform float k; uniform float lens; varying vec2 vUv; void main(){ if (lens > 0.5) { vec2 q = vUv - 0.5; q.x = abs(q.x) - 0.25; if (length(q / vec2(0.21, 0.42)) > 1.0) discard; } vec2 uv = mix(vec2(0.5) + (vUv - 0.5) * crop, gl_FragCoord.xy / res, k); gl_FragColor = vec4(texture2D(map, uv).rgb, 1.0);\n#include <colorspace_fragment>\n}",
+    fragmentShader: "uniform sampler2D map; uniform vec2 res; uniform vec2 crop; uniform float k; uniform float lens; varying vec2 vUv; void main(){ if(lens>1.5){if(length((vUv-.5)*2.)>1.)discard;}else if (lens > 0.5) { vec2 q = vUv - 0.5; q.x = abs(q.x) - 0.25; if (length(q / vec2(0.21, 0.42)) > 1.0) discard; } vec2 uv = mix(vec2(0.5) + (vUv - 0.5) * crop, gl_FragCoord.xy / res, k); gl_FragColor = vec4(texture2D(map, uv).rgb, 1.0);\n#include <colorspace_fragment>\n}",
   });
 }
 
@@ -49,6 +49,7 @@ export class OneWorld {
     this.pages = PAGES; this.landM = M("#7fae6a").clone(); this.seaM = M("#2f7fc0", { rough: 0.35 }).clone(); this.homeM = M("#7fae6a").clone();
     buildWorld(this);
     this.holder.traverse(o => o.layers.enable(2));
+    for(const p of this.portals)p.mesh.layers.disable(2);
     this.k = 0; this.id = PAGES[0]; this.tr = null; this.now = 0; this.queue = null; this.view = null;
     this.cam = { pos: new V3(), look: new V3(), roll: 0 };
     this.cur = { group: { position: { y: 0 } }, bareFloor: true }; this.sets = PAGES.map(() => ({}));
@@ -243,6 +244,16 @@ export class OneWorld {
   }
   /** ページ idx の文字と写真の濃さ（0..1） */
   uiAlpha(idx) {
+    if(this.tr?.type==="PORTAL"){
+      const t=this.tr,host=t.sp.out?t.kT:t.kF, target=t.sp.out?t.kF:t.kT
+      if(idx===host)return this.pbox?this.uiHostA:0
+      if(idx===target)return this.pbox?smooth((this.pbox.e1-.52)/.33):1
+      return 0
+    }
+    if(this.tr?.F===0 && idx===1)return 1
+    if(this.tr?.F===112 && idx===13)return smooth((this.u-.55)/.4)
+    if(this.tr?.F===112 && idx===12)return 1-smooth(this.u/.4)
+    if(this.uiAll && idx!==this.k && idx!==this.tr?.kF && idx!==this.tr?.kT)return 0
     if (this.uiAll) {   // 12/14 本人「8ページ目の段階で後ろの UI はもう表示するな」「11ページ目で12ページ目の UI が見えるのはネタバレ」：まだ来ていないページの文字と写真は出さない。
       // そのページへ向かう遷移の途中（遠いうち）にフェードで出す。戻るときは同じ動きの逆（遷移の途中で薄くなって消える）。来たページの分は置いたまま
       const tr = this.tr;
@@ -351,14 +362,14 @@ export class OneWorld {
     }
     for (const p of this.portals) {
       const inTr = tr && tr.sp.portal === p;
-      if (!(inTr ? p.live : p.host.includes(host) && !tr)) { p.live = false; p.n = 0; continue; }
+      if (!(inTr ? p.live : (!tr && (p.host.includes(host) || (!p.rt && p.host.includes(host+1)))) || (!p.rt && tr?.type==="FLY" && (p.host.includes(tr.F) || p.host.includes(tr.T) || p.host.includes(tr.T+1))))) { p.live = false; p.n = 0; continue; }
       p.live = false;
       if (p.still) { if (inTr) p.n = 0; else if ((p.n = (p.n || 0) + 1) > 3 && p.rt) continue; }   // 貼ってある写真：止まった絵（最初の数回だけ描く）
       if (!inTr && this.pf % 3 && p.rt) continue;     // 止まっているあいだは3フレームに1回だけ描く（軽く）
       if (this.low && !inTr && p.rt) continue;
       const size = renderer.getDrawingBufferSize(this._v2 || (this._v2 = new THREE.Vector2())), q = inTr ? 0.75 : 0.4;
       const w = Math.min(1440, Math.max(256, Math.round(size.x * q))), h = Math.max(2, Math.round(w * size.y / size.x));
-      if (!p.rt || p.rt.width !== w || p.rt.height !== h) { if (p.rt) p.rt.dispose(); p.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); p.mat.uniforms.map.value = p.rt.texture; }
+      if (!p.rt || p.rt.width !== w || p.rt.height !== h) { if (p.rt) p.rt.dispose(); p.rt = new THREE.WebGLRenderTarget(w, h, { type: renderer.extensions.has("EXT_color_buffer_float") ? THREE.HalfFloatType : THREE.UnsignedByteType }); p.mat.uniforms.map.value = p.rt.texture; }
       const U = p.mat.uniforms; U.res.value.copy(size);
       const sc = p.mesh.getWorldScale(_v), aq = (sc.x * (p.w || 1)) / (sc.y * (p.h || 1)), as = size.x / size.y; U.crop.value.set(Math.min(1, aq / as), Math.min(1, as / aq));
       // 映す側の見え方に世界を置きかえて描き、戻す
@@ -372,7 +383,7 @@ export class OneWorld {
       const PR = inTr && this.personRef && !tr.one ? this.personRef() : null, pk = PR && PR.P ? { m: PR.P.matrix.clone(), a: PR.P.matrixAutoUpdate, v2: PR.P2 ? PR.P2.visible : false } : null;
       if (pk) { const P = PR.P; P.layers.enable(2); P.matrixAutoUpdate = false; P.matrix.copy(this.fullMat(this.stateOf(id), kk, _m3)).invert().premultiply(this.W.matrix).multiply(PR.base); P.matrixWorldNeedsUpdate = true; if (PR.P2) PR.P2.visible = false; }
       // 12/1：窓の中の絵に、行き先のページの文字と写真も描く（その世界に置いてあるものとして、窓ごしに見える）
-      const jdx = !inTr && !tr && this.uiRef ? [this.k + 1, this.k - 1].find(j => j > 0 && PAGES[j] === id) : null;   // 止まっているあいだも、窓の向こうには次のページの文字と写真が置いてある
+      const jdx = null;   // 到着前は背景の模型だけを見せる
       const ug = jdx != null ? this.uiRef(jdx, true) : inTr && this.uiRef && this.uiIn() && tr.kF != null ? this.uiRef(id === tr.T ? tr.kT : tr.kF) : null, uk = ug ? { m: ug.matrix.clone(), v: ug.visible } : null;
       if (ug) { ug.traverse(o => o.layers.enable(2)); ug.visible = true; ug.matrix.copy(this.fullMat(this.stateOf(id), kk, _m3)).invert().premultiply(this.W.matrix); if (id === 11 && (inTr ? tr.F === 11 && tr.T === 12 : host === 12)) ug.matrix.multiply(_m2.makeTranslation(0, 2.4 * (inTr ? smooth((this.u ?? 0) / 0.3) : 1), 0));   /* 止まっているあいだも見出しはモニターの外（着いたあとで文字が戻ってこない） */ ug.matrixWorldNeedsUpdate = true; }   // 12/2 本人：12→13 では、輪のページの見出しは上へ動いて画面の外へ出ていく（戻るときは上から下りてくる）
       const sh = this.sun.castShadow;   /* 12/2 本人「着いた瞬間に急に影が出る」：窓の中の絵にも影を描く（着く前と着いたあとで見た目が変わらない）。影の地図はこの描画のたびに行き先の置き方で作り直される */

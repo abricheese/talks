@@ -13,7 +13,7 @@ npm install
 node build.mjs
 ```
 
-- gallery.js に場所とカメラの経路、street.js に住宅街、products.js に写真を参考にした拡大展示模型があります。実寸のCADではありません。
+- gallery.js に会場、route.js に28区間の経路と入れ子の画面、exhibits.js に各展示物、street.js に住宅街、products.js に写真を参考にした拡大展示模型があります。実寸のCADではありません。
 - lighting.js は16ビット浮動小数点の環境マップとPMREMを使います。床で一度反射する拡散光の近似を含みます。対応しない機種では空と平行光・半球光を使います。
 - finishes.js は床の濡れ、目地、木目、粗さと法線を生成します。
 - 参加者は index.html、投影は projector.html。発表者とAURAは専用リンクを使用。鍵はリポジトリに含めません。ネットとUSBは署名付きで同期します。Macの中継は xr-kaigi-20261202/wired.mjs を共用します。

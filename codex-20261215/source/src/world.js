@@ -568,7 +568,7 @@ export class World {
           judge(t, placeP({ x, y: bodyTop, w: M.x1 - x, h: bodyH }, "right"), { colW: cw * f });
         }
         // 上に文字・下に写真
-        for (const k of KS.filter(k => k >= 1)) {
+        for (const k of KS.filter(k => k >= 1 || s.id==="c26")) {
           const t = layChips(cw, bodyH * 0.8, [k]), top = bodyTop - t.need - gap;
           const bx = KO ? Math.max(M.x0, KO.x1 + gap) : M.x0;
           judge(t, placeP({ x: bx, y: top, w: M.x1 - bx, h: top - M.y0 }, "left"), { colW: cw });

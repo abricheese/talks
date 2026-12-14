@@ -302,7 +302,28 @@ window.DECK = {
     "【中】アクティビティ部門　Smart Glasses Creative Lab",
     "【中】ハードウェア部門　ソニー ELF-MN1／Cellid CRUX／XREAL AURA"
    ],
-   "photos": [],
+   "photos": [
+    {
+     "src": "../furikaeri-20261215/elf-mn1.jpg",
+     "ar": 0.75,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "src": "../monso-20261210/aura-photo.jpg",
+     "ar": 1.3333333333333333,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
    "talk": [
     "今年は同じアクティビティ部門で、鮫さんたちのSmart Glasses Creative Labが受賞しました。ハードウェア部門はこちらの3つです。ELFとAURAは私も実際に触ってきたので、あとで紹介します。"
    ],
@@ -346,7 +367,18 @@ window.DECK = {
     "【中】XR Meetup Kagoshima共同代表の鮫島 歩さんが共同発起人",
     "【中】XR Kaigi AWARD 2026 アクティビティ部門受賞！！"
    ],
-   "photos": [],
+   "photos": [
+    {
+     "src": "../codex-20261215/sgcl-scan.jpg",
+     "ar": 1.0,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
    "talk": [
     "このLabの共同発起人の一人が、私と一緒にXR Meetup Kagoshimaをやってる鮫さんです。皆さんがスマートグラスを使って作った作品を体験できるブースです。"
    ],
@@ -501,7 +533,18 @@ window.DECK = {
     "【中】XR・AIを活用した探究学習",
     "【中】生徒と先生の取り組み紹介"
    ],
-   "photos": [],
+   "photos": [
+    {
+     "src": "../codex-20261215/hooh-scan.jpg",
+     "ar": 1.0,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
    "talk": [
     "鹿児島からは鳳凰高校も出展していて、XRやAIを使って生徒と先生がどういうことをやってるかを紹介してました。"
    ],
@@ -545,6 +588,16 @@ window.DECK = {
     "【中】XR Meetup Kagoshima関連のポストをposfieにまとめました！"
    ],
    "photos": [
+    {
+     "src": "../codex-20261215/first-posfie.png",
+     "ar": 1.1554054054054055,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
     {
      "src": "qr:https://posfie.com/@abricheese/p/OCg7oCc",
      "ar": 1,
@@ -601,10 +654,20 @@ window.DECK = {
     "【中】いつか登壇したいと思っていたXR Kaigi",
     "【中】毎年どこで募集してるのかわからず…",
     "【中】今年ついに募集のポストを発見！！",
-    "【中】Xでの投稿をきっかけにTakumiさんと共同登壇",
-    "【小】募集のポストを発見 → Xに投稿 → Takumiさんからのお誘い"
+    "【中】Xでの投稿をきっかけにTakumiさんと共同登壇"
    ],
-   "photos": [],
+   "photos": [
+    {
+     "src": "../codex-20261215/abuchi-x-2101685496070205742.png",
+     "ar": 0.9565217391304348,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
    "talk": [
     "XR Kaigiはいつか登壇したいと思ってたイベントの一つです。一般公募があるっていう噂は聞いてたんですが、毎年どこで募集してるのかわからなくて応募できずにいました。今年やっと募集のポストを見つけて、登壇してみようかなとXに書いたら、Takumiさんから一緒にやりませんかと声をかけてもらって、一緒に登壇することになりました。"
    ],
@@ -772,12 +835,35 @@ window.DECK = {
     "【中】XR Meetup Kagoshimaの活動についていただいたXのポスト",
     "【中】2026.11.27"
    ],
-   "photos": [],
+   "photos": [
+    {
+     "src": "../xr-kaigi-20261202/img/iwaken-post.jpg",
+     "ar": 1.1827956989247312,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "src": "../xr-kaigi-20261202/img/jun-quote.jpg",
+     "ar": 0.905971173644475,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
    "talk": [
     "こういう活動を続けてたら、こんなことも言ってもらえるようになりました。自分たちで楽しんでますが、外から見ても盛り上がってるって言ってもらえるのは嬉しいです。"
    ],
    "photo": "",
-   "pending": ""
+   "pending": "",
+   "photoBelow": false,
+   "kFix": 0.82
   },
   {
    "id": "c27",
@@ -990,6 +1076,7 @@ window.DECK = {
   "x": "Bko7BLnt1Lxy1ziK16Jx-j297U4vzqzI-4jhHH3E9gE",
   "y": "MkB3Kow9c14zfuFhfqbDtY7vTjdqI-yxalmj_Lo7XV8",
   "crv": "P-256"
- }
+ },
+ "coverUnder": true
 };
 window.DECK.scenesAll = window.DECK.scenes;

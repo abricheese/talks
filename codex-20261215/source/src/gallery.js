@@ -1,3 +1,5 @@
+import {station,connect} from './route.js'
+import {exhibit} from './exhibits.js'
 import {product} from './products.js'
 import {street} from './street.js'
 import {finishes} from './finishes.js'
@@ -32,14 +34,14 @@ export function buildGallery(w,A){
  }
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=512
  const c=canvas.getContext('2d');c.fillStyle='#101c2e';c.fillRect(0,0,256,512)
- for(let j=0;j<40;j++)for(let k=0;k<12;k++){
+ for(let j=0;j<18;j++)for(let k=0;k<6;k++){
   c.fillStyle=rand()<.32?(rand()<.55?'#fed898':'#9ebcd5'):'#203248'
-  c.fillRect(2+k*21,j*13,17,7)
+  c.fillRect(3+k*42,j*28,36,17)
  }
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  const facades=[0x79859c,0xb3a29a,0x5e697b,0x839da8].map(color=>new T.MeshBasicMaterial({map:tex,color}))
  const ids=window.DECK.placeIds
- const pos=n=>Math.max(0,n-2)*13
+ const bays=[]
  const deck=w.place(0,0,0,0,{far:true})
  // polished basalt with linear inlays, reflection of the clerestory
  const floor=new T.PlaneGeometry(422,31).rotateX(-pi/2).translate(176,-.015,4)
@@ -57,12 +59,11 @@ export function buildGallery(w,A){
  }
  box(deck,surface(0x225470,.24,.21),170,-1.25,-35,480,.1,54)
  for(let n=1;n<=29;n++){
-  const id=ids[n-1],x=pos(n),hall=n>=5&&n<=20,lab=n>=9&&n<=17
+  const id=ids[n-1],{x,z,yaw,sig,pitch}=station(n),hall=n>=5&&n<=20,lab=n>=9&&n<=17
   const mood=n<=3||n>=25?'dusk':lab?'room':hall?'city':'night'
-  A(id,new V(x,0,n===1?2:0),0,mood,{fog:.012,hz:-3.6,sig:n===1?1.24:1,ux:[10,13,14,15,28].includes(n)?-.70:undefined,sway:.2})
-  if(n>1)w.FX[ids[n-2]+'>'+id]={dur:n===2?1550:1350,hop:0,cam:(s,e)=>{if([4,9,19,21,28].includes(n))s.p.y+=.68*Math.sin(pi*e)}}
-  if(n===1)continue
-  const g=w.place(x,0,0,0,{r:42,only:w.places?undefined:ids.slice(Math.max(0,n-3),n+2)})
+  A(id,new V(x,0,z),yaw,mood,{fog:.012,hz:-3.6,sig,pitch,ux:[10,13,14,15,28].includes(n)?-.69:undefined,sway:.2})
+  if(n===1||n===14)continue
+  const g=bays[n]=w.place(x,0,z,yaw,{r:47,only:w.places?undefined:ids.filter((id,j)=>Math.abs(j+1-n)<=1)})
   // glass curtain wall, cable railing and posts
   for(let k=-2;k<2;k++){
    let u=1.625+3.25*k
@@ -71,14 +72,16 @@ export function buildGallery(w,A){
   }
   for(let y of [.28,.56,.84,1.11])box(g,y>1?bronze:steel,0,y,-7,13,.027,.036)
   if(n>=4&&n<=20){
+   box(g,ink,0,-3.5,-30,13,5,22)
+   for(let j=0;j<3;j++)box(g,steel,0,-1.12-j*.26,-18.9,13,.18,.24)
    for(let j=0;j<7;j++){
     let u=-6+j*2,h=5+rand()*10,z=-24-rand()*14
-    box(g,facades[(j+n)%4],u,h*.5-2,z,1.7+rand(),h,2.1)
+    box(g,facades[(j+n)%4],u,h*.5-5,z,1.7+rand(),h+6,2.1)
     box(g,ink,u,h-1.83,z,.85,.33,.9)
     box(g,vermilion,u,h-1.62,z,.07,.07,.07)
    }
   }
-  if(hall){
+  if(hall&&![5,9,10,18,19].includes(n)){
    box(g,ink,0,5.85,-1,13,.25,13)
    for(let k=0;k<26;k++)box(g,lab?steel:oak,k*.5-6.25,5.6,-1,.1,.26,13)
    for(let z of [-5.8,-2,.8]){
@@ -91,15 +94,44 @@ export function buildGallery(w,A){
    for(let k=0;k<24;k++)box(g,lab?chalk:oak,5+k*.12,2.7,-5.9,.07,5.4,.27)
    box(g,lab?blue:amber,4.91,2.7,-5.84,.032,5.4,.048)
   }
-  if(n===4||n===19){
+  const custom=[2,5,9,12,16,17,19,22,23,25,27].includes(n)
+  if(n===12){
+   // A lit demo island across the return aisle, visible mid-turn.
+   for(let z of [2.1,9.9]){
+    box(g,steel,19,2.42,z,.24,4.84,.24)
+    box(g,blue,18.86,2.38,z,.04,4.68,.08)
+   }
+   box(g,ink,19,4.85,6,1.4,.34,8.3)
+   box(g,white,18.28,4.82,6,.05,.075,8)
+   for(let i=0;i<3;i++){
+    const z=3.64+i*2.36
+    box(g,oak,18.7,.52,z,1.8,1.04,2.18)
+    box(g,ink,18.7,1.1,z,1.85,.12,2.22)
+    box(g,steel,19.1,1.61,z,.08,.9,.08)
+    box(g,ink,19.1,2.14,z,.1,1.03,1.8)
+    for(let j=0;j<18;j++)box(g,i===1?amber:blue,19.03,2.14,z-.76+j*.09,.045,.1+.65*Math.sin(j*.74+i)**2,.046)
+    box(g,chalk,18.22,1.18,z,.33,.04,.93)
+   }
+  }
+  if(n===28){
+   const m=basic(0xffffff)
+   if(typeof Image!=='undefined'){
+    m.map=new T.TextureLoader().load(new URL('../codex-20261215/loop-stage.jpg',document.baseURI).href)
+    m.map.colorSpace=T.SRGBColorSpace
+   }else m.color.setHex(0x17283e)
+   box(g,steel,-1.5,1.8,-5.7,.15,3.6,.18)
+   box(g,ink,-1.5,4.32,-5.7,2.94,1.715,.13)
+   mesh(g,plane,m,-1.5,4.32,-5.62).scale.set(2.8,1.575,1)
+  }
+  if(custom){}else if(n===4){
    // tapered lattice communications tower
    for(let d of [-1,1])for(let j=0;j<16;j++){
-    let r=k=>d*(.16+1.65*(1-k/16)**3),y=j*.74-2,m=j>8&&j%4<2?white:vermilion
-    rod(g,m,[r(j),y,-18],[r(j+1),y+.74,-18],.055)
-    rod(g,m,[r(j),y,-18],[-r(j+1),y+.74,-18],.021)
+    let r=k=>-1.7+d*(.16+1.65*(1-k/16)**3),y=j*.49-1,m=j>8&&j%4<2?white:vermilion
+    rod(g,m,[r(j),y,-10],[r(j+1),y+.49,-10],.055)
+    rod(g,m,[r(j),y,-10],[-3.4-r(j+1),y+.49,-10],.021)
    }
-   for(let y of [4,7.5])box(g,amber,0,y,-18,1.6,.33,.9)
-   rod(g,white,[0,9.8,-18],[0,12,-18])
+   for(let y of [2.9,5.22])box(g,amber,-1.7,y,-10,1.6,.33,.9)
+   rod(g,white,[-1.7,6.84,-10],[-1.7,8.25,-10])
   }else if([7,8,10,11,13,14,15,16,21,22,28].includes(n)){
    mesh(g,new T.CylinderGeometry(.9,1,1.1,48),ink,0,.55,-3.6)
    for(let y of [.12,1.08])mesh(g,new T.CylinderGeometry(.94,.94,.035,48),lab?blue:amber,0,y,-3.6)
@@ -142,5 +174,7 @@ export function buildGallery(w,A){
   }
   if(n>=21&&n<=27)street(g,n)
   batch(g)
+  if(custom)exhibit(g,n)
  }
+ connect(w,ids,bays)
 }
