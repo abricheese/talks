@@ -1,0 +1,12 @@
+import * as THREE from "three";
+import { buildMonso } from "../owmonso.js";
+import { grp } from "../owkit.js";
+const w = { W: new THREE.Group(), A: {}, FX: {}, items: {}, idles: [], places: [], pres: {}, lazy: {}, scans: [], scanLater: [], carry: new THREE.Group(), hx: hz => -0.77 * 16 / 9 * Math.tan(19 * Math.PI / 180) * (6 - hz), view: { aspect: 16 / 9 } };
+w.place = (x, y, z, yaw = 0, o = {}) => { const g = grp(w.W, x, y, z, yaw * Math.PI / 180); w.places.push({ g, ...o }); return g; };
+w.item = (id, o, d = 0, f = null) => { (w.items[id] || (w.items[id] = [])).push({ o, d, f }); return o; };
+buildMonso(w, (id, p, yaw, mood, o = {}) => { w.A[id] = { p, yaw, mood, ...o }; });
+for (let t = 0; t < 3; t += 0.5) w.idles.forEach(f => { try { f(t, w); } catch (e) {} });
+let n = 0; w.W.traverse(() => n++);
+console.log("objects", n, "anchors", Object.keys(w.A).join(","), "fx", Object.keys(w.FX).join(","));
+globalThis.__W = w;
+export { w };
