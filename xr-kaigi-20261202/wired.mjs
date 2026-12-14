@@ -59,6 +59,8 @@ const TALKS = {
   monso: { query: "#立ち飲み屋もんそ -is:retweet", startAt: Date.parse("2026-12-10T18:30:00+09:00"), tags: "#立ち飲み屋もんそ" },   // 12/10 エンジニア立ち飲み屋 もんそ
   furikaeri: { query: "#テックカンファレンス振り返り会 -is:retweet", startAt: Date.parse("2026-12-15T18:30:00+09:00"), tags: "#テックカンファレンス振り返り会" },   // 12/15 テックイベント振り返り会
 };
+// 中継の版。中身を変えたら上げる。発表者画面はこれより古い中継に「起動し直して」と出す
+const RELAY_REV = "20261214";
 const states = new Map();
 const stateOf = name => { if (!Object.hasOwn(TALKS, name)) name = ""; let st = states.get(name); if (!st) states.set(name, st = { name, ...TALKS[name], posts: [], newest: "", lastAsked: 0, lastError: "", timer: null, mockN: 0 }); return st; };
 let readCount = 0;
@@ -274,6 +276,8 @@ export function handleApi(req, res) {
   if (path.endsWith("/api/bus") && req.method === "POST") { busSend(req, res); return true; }
   if (path.endsWith("/api/mirror/start") && req.method === "POST") { mirrorApi(req, res, true); return true; }
   if (path.endsWith("/api/mirror") && req.method === "GET") { mirrorApi(req, res, false); return true; }
+  // 発表者画面の「本番前の確認」が、中継が動いているか・この講演を知っている版かを見る（12/14）
+  if (path.endsWith("/api/hello") && req.method === "GET") { json(res, 200, { ok: true, rev: RELAY_REV, talks: Object.keys(TALKS).filter(Boolean) }, req); return true; }
   return false;
 }
 
