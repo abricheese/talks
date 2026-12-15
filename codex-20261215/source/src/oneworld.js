@@ -187,8 +187,18 @@ export class OneWorld {
         const s = Math.exp(Math.log(S) * ed), Pc = fit ? fit.c : new V3(0, EYE.y + (0.13 / 6) * (EYE.z - bx.c.z), bx.c.z), sh = Pc.sub(bx.c).multiplyScalar(smooth(ed * 1.25));
         if (fit) { pt.mesh.scale.setScalar(pt.base * (1 + ei * ei * fit.G)); pt.mat.depthTest = ei <= 0; }
         const pre = new THREE.Matrix4().makeTranslation(bx.c.x + sh.x, bx.c.y + sh.y, bx.c.z).multiply(_m2.makeScale(s, s, s)).multiply(new THREE.Matrix4().makeTranslation(-bx.c.x, -bx.c.y, -bx.c.z));
+        if(sp.dive){
+          // Rigid translation only. Pass through the optical axis before the bezel reaches the eye.
+          const d=EYE.z-bx.c.z, z=d*(1-1/Math.max(42,S*1.45))*smooth(x1)
+          const align=smooth(Math.min(1,x1*1.22))
+          pre.makeTranslation(-bx.c.x*align,((EYE.y-bx.c.y)+.13/6*(d-z))*align,z)
+        }
         this.pbox = { c: new V3(bx.c.x + sh.x, bx.c.y + sh.y, bx.c.z), w: bx.w * s, h: bx.h * s, e1, pt }; pt.swayK = smooth(e1 * 1.6);
         this.apply(SH, 1 - smooth(e1 * 3), pre); this.ppS = [SH]; this.uiVis = [out ? tr.T : tr.F]; this.uiHostA = 1 - smooth((s - 1.25) / 1.5);   /* 12/2：窓へ寄るにつれて手前の文字は大きくなりながら外へ流れ、2倍を超えるあたりで薄れる（その場でパッと消さない・戻りは同じ動きの逆） */ this.applyMood(mH, mH, 0); pt.mat.uniforms.k.value = Math.max(pt.k0 || 0, smooth((e1 - 0.4) / 0.6)); pt.live = true;
+        if(sp.dive){
+          this.uiHostA=1-smooth(x1/.34)
+          pt.mat.uniforms.k.value=smooth((x1-.45)/.52)
+        }
         this.setP(out ? tr.T : tr.F, 1); this.setP(out ? tr.F : tr.T, 0); this.cur.id = out ? tr.T : tr.F;
       } else {
         const x2 = (v - split) / (1 - split), e2 = sp.flow ? 1 - (1 - x2) * (1 - x2) * (1 + x2 * 0) : inOut(x2);
@@ -247,6 +257,7 @@ export class OneWorld {
     if(this.tr?.type==="PORTAL"){
       const t=this.tr,host=t.sp.out?t.kT:t.kF, target=t.sp.out?t.kF:t.kT
       if(idx===host)return this.pbox?this.uiHostA:0
+      if(idx===target && t.sp.dive)return smooth((this.u-.605)/.24)
       if(idx===target)return this.pbox?smooth((this.pbox.e1-.52)/.33):1
       return 0
     }

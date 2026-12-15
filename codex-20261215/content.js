@@ -201,8 +201,8 @@ window.DECK = {
    ],
    "photos": [
     {
-     "src": "../xr-kaigi-20261202/img/xrm-logo.jpg",
-     "ar": 1,
+     "src": "../codex-20261215/partners.jpg",
+     "ar": 1.28273465,
      "keep": [
       0,
       0,

@@ -84,6 +84,13 @@ export function connect(w,ids,bays){
   w.FX[edge(n)]={type:'PORTAL',portal:p,out,dur:kind==='lens'?2550:2110,over:kind==='lens'?1.72:1.14}
  }
  windowAt(3,false,.34,1.75,-2.46,.67,1.24,'phone')
+ // Dolly into the physical display and continue down the Tokyo skyline.
+ if(w.W){
+  const entry=s=>({p:s.p.clone().add(new V(0,2.7,7.0))})
+  const move=w.FX[edge(3)]
+  Object.assign(move,{dive:true,via:entry,dur:2150})
+  move.portal.restVia=entry
+ }
  windowAt(6,true,-1.11,1.48,-2.96,1.05,.6,'video')
  windowAt(8,false,1.58,1.76,-4.7,1.76,3.52,'arch')
  windowAt(11,false,0,1.94,-3.42,.9,1.31,'book')
