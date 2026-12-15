@@ -843,7 +843,7 @@ window.DECK = {
     "【大】（見出し）",
     "【中】XR Kaigi 2026で使った3Dプレゼンシステム",
     "【中】全てClaude Duetで制作！！",
-    "【中】12/19（土）Claude Meetup　Claude Duetで3Dのプレゼンシステムを作ってみた"
+    "【中】作り方は12/19（土）のClaude Meetupで話します！"
    ],
    "photos": [
     {
