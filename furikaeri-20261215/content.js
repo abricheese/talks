@@ -666,7 +666,7 @@ window.DECK = {
    ],
    "photos": [
     {
-     "src": "../codex-20261215/loop-figure.png",
+     "src": "../furikaeri-20261215/loop-parts.png",
      "ar": 1,
      "keep": [
       0,
