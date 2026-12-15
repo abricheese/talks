@@ -41,7 +41,8 @@ export function buildGallery(w,A){
  }
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  const facades=[0x79859c,0xb3a29a,0x5e697b,0x839da8].map(color=>new T.MeshBasicMaterial({map:tex,color}))
- const ids=window.DECK.placeIds
+ // 12/15 本人「14ページのエルフ届きましたはいらない」：会場はページ番号のまま29か所を建て、デッキの順番からは114を外す
+ const ids=[0,...Array.from({length:28},(_,i)=>101+i)]
  const bays=[]
  const deck=w.place(0,0,0,0,{far:true})
  // polished basalt with linear inlays, reflection of the clerestory
@@ -64,7 +65,7 @@ export function buildGallery(w,A){
   const mood=n<=3||n>=25?'dusk':lab?'room':hall?'city':'night'
   A(id,new V(x,0,z),yaw,mood,{fog:.012,hz:-3.6,sig,pitch,ux:[10,13,14,15,28].includes(n)?-.69:undefined,sway:.2})
   if(n===1||n===14)continue
-  const g=bays[n]=w.place(x,0,z,yaw,{r:47,only:w.places?undefined:ids.filter((id,j)=>Math.abs(j+1-n)<=1)})
+  const g=bays[n]=w.place(x,0,z,yaw,{r:47,only:w.places?undefined:ids.filter((id,j)=>Math.abs(j+1-n)<=(n>=13&&n<=15?2:1))})
   // glass curtain wall, cable railing and posts
   for(let k=-2;k<2;k++){
    let u=1.625+3.25*k

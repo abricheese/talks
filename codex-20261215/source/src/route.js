@@ -19,7 +19,8 @@ function offset(s){
 export function connect(w,ids,bays){
  const edge=n=>ids[n-1]+'>'+ids[n]
  for(let n=1;n<=28;n++){
-  const lift=({7:2.36,18:4.4,21:2.5,28:3.8})[n]||0
+  // 12/15 本人「横に遷移するときに一回上に上がるのがキモすぎる」：横の移動は高さを変えずまっすぐ（以前は 7・18・21・28 で山なりに上がっていた）
+  const lift=0
   const long=[4,9,25,26].includes(n)
   w.FX[edge(n)]={dur:n===12?2650:lift||long?2150:n===13?1650:1420,hop:0,linear:true,
    cam(s,e,W,tr){
@@ -30,6 +31,8 @@ export function connect(w,ids,bays){
     s.p.copy(eye).sub(offset(s))
    }}
  }
+ // 12/15 本人「14ページのエルフ届きましたはいらない」：13から15へまっすぐ
+ w.FX[ids[12]+'>'+ids[14]]={...w.FX[edge(14)],dur:1650}
  // Orbit about the lettering, keeping the title legible as the horizon rises.
  w.FX[edge(1)]={dur:2070,hop:0,linear:true,cam(s,e,W,tr){
    const u=Math.max(0,Math.min(1,(W.u-.19)/.81))
@@ -79,7 +82,8 @@ export function connect(w,ids,bays){
   const q=new T.Mesh(new T.PlaneGeometry(a,b),charcoal)
   q.position.set(x,y,z);g.add(q)
   if(!w.W)return
-  const p=w.makePortal(q,id,target,{w:a,h:b,still:true})
+  // 12/15 本人：次のページを前のページの画面・レンズに映さない（入るほうの窓は黒いまま）
+  const p=w.makePortal(q,id,target,{w:a,h:b,still:true,dark:!out})
   if(kind==='lens')p.mat.uniforms.lens.value=2
   w.FX[edge(n)]={type:'PORTAL',portal:p,out,dur:kind==='lens'?2550:2110,over:kind==='lens'?1.72:1.14}
  }

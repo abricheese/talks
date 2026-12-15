@@ -27,9 +27,9 @@ function domeMat() {
 }
 function portalMat() {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: null }, res: { value: new THREE.Vector2(1, 1) }, k: { value: 0 }, lens: { value: 0 }, crop: { value: new THREE.Vector2(1, 1) } }, toneMapped: false, fog: false,
+    uniforms: { map: { value: null }, res: { value: new THREE.Vector2(1, 1) }, k: { value: 0 }, lens: { value: 0 }, crop: { value: new THREE.Vector2(1, 1) }, dim: { value: 1 } }, toneMapped: false, fog: false,
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform sampler2D map; uniform vec2 res; uniform vec2 crop; uniform float k; uniform float lens; varying vec2 vUv; void main(){ if(lens>1.5){if(length((vUv-.5)*2.)>1.)discard;}else if (lens > 0.5) { vec2 q = vUv - 0.5; q.x = abs(q.x) - 0.25; if (length(q / vec2(0.21, 0.42)) > 1.0) discard; } vec2 uv = mix(vec2(0.5) + (vUv - 0.5) * crop, gl_FragCoord.xy / res, k); gl_FragColor = vec4(texture2D(map, uv).rgb, 1.0);\n#include <colorspace_fragment>\n}",
+    fragmentShader: "uniform sampler2D map; uniform vec2 res; uniform vec2 crop; uniform float k; uniform float lens; uniform float dim; varying vec2 vUv; void main(){ if(lens>1.5){if(length((vUv-.5)*2.)>1.)discard;}else if (lens > 0.5) { vec2 q = vUv - 0.5; q.x = abs(q.x) - 0.25; if (length(q / vec2(0.21, 0.42)) > 1.0) discard; } vec2 uv = mix(vec2(0.5) + (vUv - 0.5) * crop, gl_FragCoord.xy / res, k); gl_FragColor = vec4(texture2D(map, uv).rgb * dim, 1.0);\n#include <colorspace_fragment>\n}",
   });
 }
 
@@ -380,6 +380,9 @@ export class OneWorld {
     }
     for (const p of this.portals) {
       const inTr = tr && tr.sp.portal === p;
+      // 12/15 本人「15ページ目のメガネのレンズに16ページ目がすでに映ってるのがありえない」「黒いレンズのままでレンズに入ったら次のページが映る」：
+      //   次のページへ入る窓・画面・レンズ（dark）は、止まっているあいだは黒いまま。入っていく遷移の途中でだけ中身が見えてくる（戻るときは同じ動きの逆）
+      if (p.dark) { const pg = inTr ? this.prog() : 0, q = inTr && tr.rev ? 1 - pg : pg; p.mat.uniforms.dim.value = inTr ? smooth((q - 0.18) / 0.37) : 0; }
       if (!(inTr ? p.live : (!tr && (p.host.includes(host) || (!p.rt && p.host.includes(host+1)))) || (!p.rt && tr?.type==="FLY" && (p.host.includes(tr.F) || p.host.includes(tr.T) || p.host.includes(tr.T+1))))) { p.live = false; p.n = 0; continue; }
       p.live = false;
       if (p.still) { if (inTr) p.n = 0; else if ((p.n = (p.n || 0) + 1) > 3 && p.rt) continue; }   // 貼ってある写真：止まった絵（最初の数回だけ描く）
