@@ -152,6 +152,17 @@ window.DECK = {
    ],
    "photos": [
     {
+     "src": "../furikaeri-20261215/x-post-hashtag.png",
+     "ar": 1.8857,
+     "keep": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "beside": true
+    },
+    {
      "src": "qr:https://x.com/intent/post?text=%23%E3%83%86%E3%83%83%E3%82%AF%E3%82%AB%E3%83%B3%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9%E6%8C%AF%E3%82%8A%E8%BF%94%E3%82%8A%E4%BC%9A",
      "ar": 1,
      "keep": [
