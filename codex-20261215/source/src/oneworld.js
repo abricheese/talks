@@ -180,6 +180,12 @@ export class OneWorld {
     if (tr.type === "PORTAL") {
       const pt = sp.portal, out = !!sp.out, v = out ? 1 - u : u, split = tr.via ? 0.6 : 0.999, SH = out ? tr.SB : tr.SA, SI = out ? tr.SA : tr.SB, a = this.view && this.view.aspect ? this.view.aspect : 16 / 9;
       const mH = out ? B : A, mI = out ? A : B;
+      // One continuous trajectory, both in the monitor and after its frame leaves view.
+      if(sp.dive){
+        const t=clamp01((v-.27)/.73), progress=smooth(t)
+        const cam=tr.inner||(tr.inner={...SI,p:SI.p.clone()})
+        cam.p.lerpVectors(tr.via.p,SI.p,progress)
+      }
       if (v <= split) {
         if (pt.base) pt.mesh.scale.setScalar(pt.base);
         const x1 = v / split, e1 = sp.flow ? x1 * x1 * (2 - x1) : inOut(x1), bx = this.portalBox(pt, SH), Hs = 2 * (EYE.z - bx.c.z) * TAN, fit = sp.fit ? sp.fit(this, bx, a) : null, S = fit ? fit.s : 1.03 * Math.max(Hs / bx.h, Hs * a / bx.w) * (sp.over || 1);
@@ -198,12 +204,12 @@ export class OneWorld {
         this.apply(SH, 1 - smooth(e1 * 3), pre); this.ppS = [SH]; this.uiVis = [out ? tr.T : tr.F]; this.uiHostA = 1 - smooth((s - 1.25) / 1.5);   /* 12/2：窓へ寄るにつれて手前の文字は大きくなりながら外へ流れ、2倍を超えるあたりで薄れる（その場でパッと消さない・戻りは同じ動きの逆） */ this.applyMood(mH, mH, 0); pt.mat.uniforms.k.value = Math.max(pt.k0 || 0, smooth((e1 - 0.4) / 0.6)); pt.live = true;
         if(sp.dive){
           this.uiHostA=1-smooth(x1/.34)
-          pt.mat.uniforms.k.value=smooth((x1-.45)/.52)
+          pt.mat.uniforms.k.value=smooth((x1-.33)/.59)
         }
         this.setP(out ? tr.T : tr.F, 1); this.setP(out ? tr.F : tr.T, 0); this.cur.id = out ? tr.T : tr.F;
       } else {
         const x2 = (v - split) / (1 - split), e2 = sp.flow ? 1 - (1 - x2) * (1 - x2) * (1 + x2 * 0) : inOut(x2);
-        this.S2 = tr.via ? this.mix({ SA: tr.via, SB: SI, hop: 0, tab: tr.tab.map((x, i) => i / 48), sp: {} }, e2, tr.via, SI) : SI;
+        this.S2 = sp.dive ? tr.inner : tr.via ? this.mix({ SA: tr.via, SB: SI, hop: 0, tab: tr.tab.map((x, i) => i / 48), sp: {} }, e2, tr.via, SI) : SI;
         this.apply(this.S2, tr.via ? smooth(e2) : 1); this.ppS = [SI]; this.uiVis = [out ? tr.F : tr.T]; this.applyMood(mI, mI, 0); this.setP(out ? tr.F : tr.T, 1); this.cur.id = out ? tr.F : tr.T;
       }
       if (sp.fx) sp.fx(u, this, tr);
@@ -379,14 +385,14 @@ export class OneWorld {
       if (p.still) { if (inTr) p.n = 0; else if ((p.n = (p.n || 0) + 1) > 3 && p.rt) continue; }   // 貼ってある写真：止まった絵（最初の数回だけ描く）
       if (!inTr && this.pf % 3 && p.rt) continue;     // 止まっているあいだは3フレームに1回だけ描く（軽く）
       if (this.low && !inTr && p.rt) continue;
-      const size = renderer.getDrawingBufferSize(this._v2 || (this._v2 = new THREE.Vector2())), q = inTr ? 0.75 : 0.4;
+      const size = renderer.getDrawingBufferSize(this._v2 || (this._v2 = new THREE.Vector2())), q = p.restVia || inTr ? 0.75 : 0.4;
       const w = Math.min(1440, Math.max(256, Math.round(size.x * q))), h = Math.max(2, Math.round(w * size.y / size.x));
       if (!p.rt || p.rt.width !== w || p.rt.height !== h) { if (p.rt) p.rt.dispose(); p.rt = new THREE.WebGLRenderTarget(w, h, { type: renderer.extensions.has("EXT_color_buffer_float") ? THREE.HalfFloatType : THREE.UnsignedByteType }); p.mat.uniforms.map.value = p.rt.texture; }
       const U = p.mat.uniforms; U.res.value.copy(size);
       const sc = p.mesh.getWorldScale(_v), aq = (sc.x * (p.w || 1)) / (sc.y * (p.h || 1)), as = size.x / size.y; U.crop.value.set(Math.min(1, aq / as), Math.min(1, as / aq));
       // 映す側の見え方に世界を置きかえて描き、戻す
       const keepM = this.W.matrix.clone(), mood = { ...this.mood }, keepC = [this.mood.topC.clone(), this.mood.horC.clone(), this.mood.landC.clone(), this.mood.seaC.clone(), this.mood.sunC.clone()];
-      const id = p.target, pp = this.pres[id], Si = inTr && tr.via ? tr.via : p.restVia ? { ...this.stateOf(id), ...p.restVia(this.stateOf(id)) } : this.stateOf(id), mi = MOODS[this.A[id].mood];
+      const id = p.target, pp = this.pres[id], Si = inTr && tr.sp.dive ? tr.inner : inTr && tr.via ? tr.via : p.restVia ? { ...this.stateOf(id), ...p.restVia(this.stateOf(id)) } : this.stateOf(id), mi = MOODS[this.A[id].mood];
       this.setP(id, 1); if (p.hideP != null) this.setP(p.hideP, 0);
       const kk = inTr ? (tr.via ? 0 : p.still ? p.swayK ?? 1 : 1) : p.still ? 0 : 1; this._pid = id; this.apply(Si, kk); this._pid = null; this.applyMood(mi, mi, 0); const hc = this.homeM.color.clone(); if (this.homeCol) this.homeCol(Si.sig); p.mesh.visible = false;
       const fc = scene.fog && scene.fog.color.clone(), fd = scene.fog && scene.fog.density; if (scene.fog) { scene.fog.color.copy(this.mood.horC); scene.fog.density = this.mood.fog; }

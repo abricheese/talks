@@ -202,6 +202,9 @@ window.DECK = {
    ],
    "photos": [
     {
+     "src": "../codex-20261215/xrk2026.png", "ar": 1, "keep": [0,0,1,1]
+    },
+    {
      "src": "../codex-20261215/partners.jpg",
      "ar": 1.28273465,
      "keep": [

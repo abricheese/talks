@@ -88,7 +88,7 @@ export function connect(w,ids,bays){
  if(w.W){
   const entry=s=>({p:s.p.clone().add(new V(0,2.7,7.0))})
   const move=w.FX[edge(3)]
-  Object.assign(move,{dive:true,via:entry,dur:2150})
+  Object.assign(move,{dive:true,via:entry,dur:1610})
   move.portal.restVia=entry
  }
  windowAt(6,true,-1.11,1.48,-2.96,1.05,.6,'video')
