@@ -163,7 +163,7 @@ window.DECK = {
      "beside": true
     },
     {
-     "src": "qr:https://x.com/intent/post?text=%23%E3%83%86%E3%83%83%E3%82%AF%E3%82%AB%E3%83%B3%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9%E6%8C%AF%E3%82%8A%E8%BF%94%E3%82%8A%E4%BC%9A",
+     "src": "qr:https://x.com/intent/post?text=%E3%82%8F%E3%81%84%E3%82%8F%E3%81%84%20%23%E3%83%86%E3%83%83%E3%82%AF%E3%82%AB%E3%83%B3%E3%83%95%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%B9%E6%8C%AF%E3%82%8A%E8%BF%94%E3%82%8A%E4%BC%9A",
      "ar": 1,
      "keep": [
       0,
@@ -308,6 +308,16 @@ window.DECK = {
       0,
       0,
       1,
+      1
+     ]
+    },
+    {
+     "src": "../furikaeri-20261215/award-sgcl.jpg",
+     "ar": 1.7843,
+     "keep": [
+      0.1,
+      0,
+      0.847,
       1
      ]
     },
