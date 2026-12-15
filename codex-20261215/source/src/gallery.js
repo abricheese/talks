@@ -1,3 +1,4 @@
+import {skyline} from './tokyo.js'
 import {station,connect} from './route.js'
 import {exhibit} from './exhibits.js'
 import {product} from './products.js'
@@ -36,7 +37,7 @@ export function buildGallery(w,A){
  const c=canvas.getContext('2d');c.fillStyle='#101c2e';c.fillRect(0,0,256,512)
  for(let j=0;j<18;j++)for(let k=0;k<6;k++){
   c.fillStyle=rand()<.32?(rand()<.55?'#fed898':'#9ebcd5'):'#203248'
-  c.fillRect(3+k*42,j*28,36,17)
+  c.fillRect(3+k*42,j*28,36,17);c.fillStyle="#182130";c.fillRect(19+k*42,j*28,2,19);c.fillRect(2+k*42,j*28+14,39,3)
  }
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
  const facades=[0x79859c,0xb3a29a,0x5e697b,0x839da8].map(color=>new T.MeshBasicMaterial({map:tex,color}))
@@ -73,10 +74,11 @@ export function buildGallery(w,A){
   for(let y of [.28,.56,.84,1.11])box(g,y>1?bronze:steel,0,y,-7,13,.027,.036)
   if(n>=4&&n<=20){
    box(g,ink,0,-3.5,-30,13,5,22)
+   box(g,ink,0,-1.55,-15,13,1,9)
    for(let j=0;j<3;j++)box(g,steel,0,-1.12-j*.26,-18.9,13,.18,.24)
    for(let j=0;j<7;j++){
-    let u=-6+j*2,h=5+rand()*10,z=-24-rand()*14
-    box(g,facades[(j+n)%4],u,h*.5-5,z,1.7+rand(),h+6,2.1)
+    let u=-6+j*2,h=4+rand()*6,z=-24-rand()*14
+    box(g,facades[(j+n)%4],u,h*.5-5,z,1.4+rand(),h+6,2.1)
     box(g,ink,u,h-1.83,z,.85,.33,.9)
     box(g,vermilion,u,h-1.62,z,.07,.07,.07)
    }
@@ -124,14 +126,9 @@ export function buildGallery(w,A){
    mesh(g,plane,m,-1.5,4.32,-5.62).scale.set(2.8,1.575,1)
   }
   if(custom){}else if(n===4){
-   // tapered lattice communications tower
-   for(let d of [-1,1])for(let j=0;j<16;j++){
-    let r=k=>-1.7+d*(.16+1.65*(1-k/16)**3),y=j*.49-1,m=j>8&&j%4<2?white:vermilion
-    rod(g,m,[r(j),y,-10],[r(j+1),y+.49,-10],.055)
-    rod(g,m,[r(j),y,-10],[-3.4-r(j+1),y+.49,-10],.021)
-   }
-   for(let y of [2.9,5.22])box(g,amber,-1.7,y,-10,1.6,.33,.9)
-   rod(g,white,[-1.7,6.84,-10],[-1.7,8.25,-10])
+   const city=w.place(x,0,z,0,{r:47,only:[id,ids[4]]})
+   city.userData.tokyo=true
+   skyline(city,box,rod,mesh,rng(333));batch(city)
   }else if([7,8,10,11,13,14,15,16,21,22,28].includes(n)){
    mesh(g,new T.CylinderGeometry(.9,1,1.1,48),ink,0,.55,-3.6)
    for(let y of [.12,1.08])mesh(g,new T.CylinderGeometry(.94,.94,.035,48),lab?blue:amber,0,y,-3.6)

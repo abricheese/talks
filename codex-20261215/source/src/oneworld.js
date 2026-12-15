@@ -105,6 +105,7 @@ export class OneWorld {
     const tr = this.tr, cur = this._pid ?? this.id, on = ids => ids.includes(cur) || (!!tr && (ids.includes(tr.F) || ids.includes(tr.T)));
     const sea = on([8]);   // 12/1：海の中（8）へ出入りするあいだは、地上の丘や木を描かない（地図の板の下から緑の山がポコッと見えていた）
     for (const pl of this.places) pl.g.visible = pl.far || (S.sig < (pl.smax || 45) && _v.copy(pl.g.position).sub(S.p).length() / S.sig < (pl.r || 60) && (!pl.only || on(pl.only)) && !(sea && !(pl.only && pl.only.includes(8))));
+    for(const pl of this.places)if(pl.g.userData.tokyo)pl.g.visible=this._pid===103 || (!this._pid && (tr?.sp.dive ? this.u>.6 : pl.g.visible));
   }
   applyMood(A, B, u) {
     const m = this.mood, f = (k, col) => col.set(A[k]).lerp(_c.set(B[k]), u);

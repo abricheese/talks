@@ -191,6 +191,7 @@ window.DECK = {
   },
   {
    "id": "c04",
+   "kFix": 0.78,
    "no": "04",
    "title": "XR Kaigi 2026",
    "screen": [
