@@ -778,12 +778,12 @@ window.DECK = {
   },
   {
    "id": "c26",
+   "kind": "shots",
    "title": "外から見ても盛り上がってるらしい！！",
    "screen": [
-    "【大】（見出し）",
-    "【中】XR Meetup Kagoshimaの活動についていただいたXのポスト",
-    "【中】2026.11.27"
+    "【中】（見出し）"
    ],
+   "photoSlots": 2,
    "photos": [
     {
      "src": "../xr-kaigi-20261202/img/iwaken-post.jpg",
