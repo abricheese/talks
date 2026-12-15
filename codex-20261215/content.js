@@ -711,7 +711,7 @@ window.DECK = {
     "【中】AIの活用で作り手も増えてきた！"
    ],
    "photos": [
-    {
+    {"src": "../codex-20261215/loop-figure.png", "ar": 1.0, "keep": [0, 0, 1, 1]}, {
      "src": "../xr-kaigi-20261202/img/sengoku-halloween.jpg",
      "ar": 0.75,
      "keep": [

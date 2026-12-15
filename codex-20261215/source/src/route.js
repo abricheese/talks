@@ -95,14 +95,14 @@ export function connect(w,ids,bays){
   Object.assign(move,{dive:true,via:entry,dur:1610})
   move.portal.restVia=entry
  }
- windowAt(6,true,-1.11,1.48,-2.96,1.05,.6,'video')
+ // windowAt(6,true,-1.11,1.48,-2.96,1.05,.6,'video')  // 12/15 本人「モニターから飛び出る演出が多すぎる」「似た背景なのに画面に入る意味がない」：まっすぐ移る
  windowAt(8,false,1.58,1.76,-4.7,1.76,3.52,'arch')
  windowAt(11,false,0,1.94,-3.42,.9,1.31,'book')
  windowAt(15,false,.60,2.485,-3.02,.69,.55,'lens')
- windowAt(17,true,.23,1.79,-2.3,.69,1.28,'phone')
- windowAt(19,false,.16,1.36,-1.8,.42,.72,'phone')
- windowAt(20,true,1.2,1.62,-2.82,1.05,.63,'video')
- windowAt(22,true,.5,.91,-2.93,.39,.237,'laptop')
+ // windowAt(17,true,.23,1.79,-2.3,.69,1.28,'phone')  // 12/15 本人「モニターから飛び出る演出が多すぎる」「似た背景なのに画面に入る意味がない」：まっすぐ移る
+ // windowAt(19,false,.16,1.36,-1.8,.42,.72,'phone')  // 12/15 本人「モニターから飛び出る演出が多すぎる」「似た背景なのに画面に入る意味がない」：まっすぐ移る
+ // windowAt(20,true,1.2,1.62,-2.82,1.05,.63,'video')  // 12/15 本人「モニターから飛び出る演出が多すぎる」「似た背景なのに画面に入る意味がない」：まっすぐ移る
+ // windowAt(22,true,.5,.91,-2.93,.39,.237,'laptop')  // 12/15 本人「モニターから飛び出る演出が多すぎる」「似た背景なのに画面に入る意味がない」：まっすぐ移る
  windowAt(24,false,-.28,1.19,-3.43,.72,.64,'photo')
  windowAt(27,false,0,2.25,-3.33,2.60,1.47,'screen')
 }

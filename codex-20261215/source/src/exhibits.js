@@ -164,7 +164,8 @@ export function exhibit(g,n){
    lectern(0,-3.63,0)
    screen(1.92,1.87,-5.13,1.8,1.03)
   }
- }else if(n===22){
+ }else if(n===-22){
+  // 12/15 本人「意味わからん観覧車」：使わない。ループはXR Kaigiのループ図を写真として出す
   // Three stations on an upright trade-fair wheel
   const z=-3.6
   for(const d of [-1,1]){
