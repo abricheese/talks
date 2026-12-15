@@ -162,8 +162,8 @@ window.DECK = {
    ],
    "photos": [
     {
-     "src": "../monso-20261210/x-post-compose.png",
-     "ar": 2.2143,
+     "src": "../codex-20261215/compose-xr.png",
+     "ar": 1.8857142857142857,
      "keep": [
       0,
       0,
