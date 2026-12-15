@@ -453,7 +453,7 @@ export class World {
     const kill = c => { if (!c || !c.mesh) return; c.mesh.geometry.dispose(); c.mesh.material.map && c.mesh.material.map.dispose(); c.mesh.material.dispose(); };
     // 文字の大きさは階層ごとに全ページで同じ（見出し＞強調＞札＞小）。ページの都合で変えるのは、どうしても入らないときだけ
     const TY = typeScale(v);
-    const tsz = TY.title;
+    const tsz = s.id==="c28" && !v.portrait ? Math.min(TY.title,cw/18) : TY.title;
     // 見出しは、少し小さくすれば1行に入るなら1行に。2行になるときは1行目を横いっぱいまで使って、文節の切れ目で折る
     // 12/1 本人「タイトルが長いとバランスが悪い」：「ラベル：本体」の形の見出しは、ラベルを小さい1行（見出しと【中】のあいだの大きさ）にして、本体をいつもの見出しの大きさで出す。言葉は変えない
     const tp = splitTitle(s.title), tmw = v.portrait && v.qrW ? cw - v.qrW - F.m * 0.6 : cw;
@@ -614,7 +614,7 @@ export class World {
         }
       }
       if (!hasLoop || v.portrait) {
-        const t = layChips(cw, v.portrait ? bodyH * 0.45 : s.photoBelow ? bodyH * 0.75 : bodyH * 0.36);
+        const t = layChips(cw, v.portrait ? bodyH * 0.45 : s.id==="c28" ? bodyH * 0.46 : s.photoBelow ? bodyH * 0.75 : bodyH * 0.36);
         const top = bodyTop - t.need - gap, box = { x: M.x0, y: top, w: cw, h: top - M.y0 - (hasLoop ? L + gap : 0) };   // 12/1 縦の画面：隅のループ図を写真の下にあける（写真に隠れていた）
         cands.push({ t, box, score: area(box) * Math.pow(t.k, 0.6), below: true });
       }

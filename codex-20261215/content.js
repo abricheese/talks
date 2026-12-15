@@ -904,8 +904,8 @@ window.DECK = {
    ],
    "photos": [
     {
-     "src": "../monso-20261210/talk-abuchi.jpg",
-     "ar": 1.3333,
+     "src": "../codex-20261215/aura-pov.mp4",
+     "ar": 1.7777777777777777,
      "keep": [
       0,
       0,
@@ -931,7 +931,8 @@ window.DECK = {
    "photo": "",
    "pending": "",
    "kMax": 0.92,
-   "photoBelow": false
+   "photoBelow": true,
+   "kFix": 0.80
   },
   {
    "id": "c29",
