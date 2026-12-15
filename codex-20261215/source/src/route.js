@@ -30,6 +30,16 @@ export function connect(w,ids,bays){
     s.p.copy(eye).sub(offset(s))
    }}
  }
+ // Orbit about the lettering, keeping the title legible as the horizon rises.
+ w.FX[edge(1)]={dur:2070,hop:0,linear:true,cam(s,e,W,tr){
+   const u=Math.max(0,Math.min(1,(W.u-.19)/.81))
+   const k=1-u*u*(3-2*u),angle=pi/18*k
+   const pivot=new V(0,1.72,2.6)
+   s.pitch=angle
+   s.p.copy(tr.SB.p).add(pivot).sub(s.o)
+    .sub(pivot.clone().sub(s.o).applyAxisAngle(new V(1,0,0),-angle))
+   s.p.z+=.34*k
+ }}
  // The embedded display contains live 3D, not a preview of the next slide.
  const charcoal=new T.MeshStandardMaterial({color:0x232c36,metalness:.38,roughness:.25})
  const brass=new T.MeshStandardMaterial({color:0xae7841,metalness:.58,roughness:.3})

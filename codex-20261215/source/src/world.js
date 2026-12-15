@@ -777,28 +777,27 @@ export class World {
     const canvas = document.createElement("canvas");
     const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
     // 12/1 本人「粒子は Mac で処理落ちするのでダメ。板がパッと消えて、その奥に3D空間が出るおしゃれさ」：
-    // 粒はやめて、表紙の板そのものを横の帯に分け、上から順に帯が細い光の線へ閉じて消える（板1枚・画素の計算だけなので軽い）
+    // 粒はやめて、表紙の板を小さな紙片に分けて崩す（板1枚・画素の計算だけなので軽い）
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       uniforms: { uMap: { value: tex }, uT: { value: 0 }, uLine: { value: new THREE.Color("#7fe3c4") } },
       vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
         uniform sampler2D uMap; uniform float uT; uniform vec3 uLine; varying vec2 vUv;
         void main() {
-          const float N = 9.0;
-          float yy = (1.0 - vUv.y) * N, row = floor(yy), f = fract(yy);
-          float d = clamp((uT - row / N * 0.35) / 0.55, 0.0, 1.0), e = d * d * (3.0 - 2.0 * d);
-          float hw = 0.5 * (1.0 - e);
-          float sx = (mod(row, 2.0) * 2.0 - 1.0) * 0.06 * e;
-          vec2 uv = vec2(vUv.x - sx, vUv.y);
-          vec4 c = texture2D(uMap, uv);
-          float inside = (hw > 0.001 ? step(abs(f - 0.5), hw) : 0.0) * step(0.0, uv.x) * step(uv.x, 1.0);
-          // 12/11 本人「最後の線になった部分が残ってる」：線は両はしから真ん中へ縮みながら薄くなり、板が閉じきる前に消えきる（どの帯も時間の 3/4 までに消える）
-          float lx = 0.5 * (1.0 - smoothstep(0.5, 0.9, e)), lineX = 1.0 - smoothstep(lx - 0.03, lx, abs(vUv.x - 0.5));
-          float line = (1.0 - smoothstep(0.0, 0.06, abs(abs(f - 0.5) - hw))) * smoothstep(0.0, 0.08, e) * (1.0 - smoothstep(0.55, 0.88, e)) * lineX;
-          vec3 col = mix(c.rgb, uLine, line * 0.9);
-          float a = max(inside * c.a, line * 0.9);
-          if (a < 0.003) discard;
-          gl_FragColor = vec4(col, a);
+          if(uT<=0.){gl_FragColor=texture2D(uMap,vUv);return;}
+          vec2 grid=vec2(14.,8.);
+          vec2 id=floor(vUv*grid);
+          float seed=fract(sin(dot(id,vec2(41.2,92.3)))*12543.22);
+          float t=smoothstep(.34*(1.-vUv.y)+seed*.24,.34*(1.-vUv.y)+seed*.24+.39,uT);
+          vec2 d=fract(vUv*grid)-.5;
+          if(t>=.999)discard;
+          d.y-=.66*t*t;
+          float rot=(seed-.5)*t*2.5;
+          d=mat2(cos(rot),sin(rot),-sin(rot),cos(rot))*d;
+          d/=vec2(1.-t*t,1.-t);
+          if(max(abs(d.x),abs(d.y))>.5)discard;
+          vec4 paper=texture2D(uMap,(id+d+.5)/grid);
+          gl_FragColor=vec4(paper.rgb*(1.-.48*t),1.);
         }`,
       transparent: true, depthWrite: false, depthTest: false, toneMapped: false,
     }));
@@ -1142,7 +1141,7 @@ export class World {
     const c = this.cover;
     if (c.state === "reveal") { c.t = clamp01((now - c.t0) / 1100); if (c.t >= 1) c.state = "gone"; }
     else if (c.state === "reform") { c.t = 1 - clamp01((now - c.t0) / 900); if (c.t <= 0) { c.state = "slide"; if (this.hideOnSlide) { this.hideOnSlide = false; this.clusters.forEach((cl, i) => { if (i > 0) cl.items.forEach(it => { it.state = "hidden"; it.obj.visible = false; }); }); } } }
-    // 板が帯に分かれて、上から順に光の線へ閉じて消える（戻るときは逆に開く）
+    // 表紙の断片が回転しながら崩れる（戻るときは逆に開く）
     c.plane.visible = c.state !== "gone";
     c.plane.material.uniforms.uT.value = c.state === "slide" ? 0 : c.t;
     c.points.visible = false;
@@ -1302,32 +1301,16 @@ function halo(w, h, parent) {
 function drawCover(ctx,W,H,s,icon){
  const font='"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP",Meiryo,sans-serif'
  const portrait=H>W,u=Math.min(W/1920,H/1080),x=.076*W
- const sky=ctx.createLinearGradient(0,0,W*.4,H)
- ;['#061a31','#153958','#82515a','#fb9d61'].forEach((col,i)=>sky.addColorStop([0,.56,.86,1][i],col))
- ctx.fillStyle=sky;ctx.fillRect(0,0,W,H)
- // Layered contours behind the title, sampled at the cover resolution
- for(let j=0;j<4;j++){
-  ctx.fillStyle=['#794f51','#443546','#1d263b','#0c1929'][j]
-  ctx.beginPath();ctx.moveTo(0,H)
-  for(let i=0;i<=W;i+=2){
-   const t=i/W,a=t*16+j*4
-   const ridge=.18*Math.exp(-(((t-.82+j*.04)/.13)**2))+.022*Math.sin(a)+.009*Math.sin(a*3)+.003*Math.cos(a*12)
-   ctx.lineTo(i,H*(.87+j*.045-ridge))
-  }
-  ctx.lineTo(W,H);ctx.fill()
- }
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H)
  const write=(t,y,sz,color,offset=0)=>{
   ctx.font='900 '+sz+'px '+font;ctx.fillStyle=color;ctx.textBaseline='middle'
   ctx.fillText(t,x+offset,y,W-2*x-offset)
  }
  const lines=portrait?['XR Kaigi 2026','参加レポート','& 私の登壇内容を','振り返ってみる']:s.coverLines
  const size=portrait?170:116*u
- ctx.fillStyle='#ffb576';ctx.fillRect(x,.12*H,96*u,8*u)
- write(s.screen[0],.18*H,portrait?52:45*u,'#ffce99')
+ write(s.screen[0],H*.235,portrait?52:43*u,'#31363a')
  ctx.font='900 '+size+'px '+font
  const fz=Math.min(size,...lines.map(t=>(W-2*x)*size/ctx.measureText(t).width))
- lines.forEach((l,i)=>write(l,H*.32+i*fz*1.26,fz,'#fffaf2'))
- const y=H*(portrait?.62:.61),r=portrait?84:50*u
- if(icon){ctx.save();ctx.beginPath();ctx.arc(x+r,y,r,0,Math.PI*2);ctx.clip();ctx.drawImage(icon,x,y-r,2*r,2*r);ctx.restore()}
- write(s.screen[1],y,portrait?66:49*u,'#fff',icon?r*2.55:0)
+ lines.forEach((l,i)=>write(l,H*.36+i*fz*1.23,fz,'#101214'))
+ write(s.screen[1],Math.max(H*.685,H*.36+lines.length*fz*1.23+.04*H),portrait?60:49*u,'#24272a')
 }
