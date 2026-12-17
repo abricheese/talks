@@ -249,7 +249,8 @@ export class OneWorld {
       if (!tr || tr.kF == null) return idx <= this.k ? 1 : 0;
       if (idx > tr.kT) return 0;
       const pg = this.prog(), q = tr.rev ? 1 - pg : pg;
-      let a = idx <= tr.kF ? 1 : smooth((q - 0.12) / 0.4);
+      const ua = tr.sp.uiArr;   // FX の uiArr：[始まり, 長さ]。行き先の文字が濃くなる時期をその遷移だけ遅らせる（窓・開口の奥に小さく浮いて見えないように）。無ければこれまでどおり
+      let a = idx <= tr.kF ? 1 : ua ? smooth((q - ua[0]) / ua[1]) : smooth((q - 0.12) / 0.4);
       // 12/14 振り返り会：カメラが文字と写真の板の位置まで進む（くぐる）ときだけ、板の手前で薄くする（大きく迫って突き抜けるのを見せない）
       if (a > 0 && (idx === tr.kF || idx === tr.kT)) { const m = this.uiPose(idx); if (m) { _v.set(0, 1.7, 2.6).applyMatrix4(m); const sc = Math.hypot(m.elements[0], m.elements[1], m.elements[2]); a *= smooth((EYE.z - _v.z - 0.5 * sc) / (1.5 * sc)); } }
       return a;
