@@ -11,7 +11,7 @@
 //   68→69：作業場の奥の壁に貼った工程表のポスターに入る（行き先 69 は区画C）。止まっているあいだは工程表の絵のまま、入っていく途中から 69 を映す
 // 決まり：Obsidian Skills/3d-presentation/SKILL.md。文字は置かない（看板・メモの札・本の背表紙・紙は線と帯だけ。実在の文面は描かない）。
 import * as THREE from "three";
-import { V3, PI, TAU, RAD, smooth, rng, M, box, cyl, cone, sph, plane, grp, tree, windowsTex } from "./owkit.js";
+import { V3, PI, TAU, RAD, smooth, inOut, rng, M, box, cyl, cone, sph, plane, grp, tree, windowsTex } from "./owkit.js";
 import { MOODS } from "./owbuild.js";
 
 const nc = o => { o.castShadow = false; return o; };   // 影を落とさない（壁・天井・床の板）
@@ -50,7 +50,7 @@ export function buildCmB(w, A, { O, camAt }) {
   MOODS.cmStudio = { top: "#0b0d12", hor: "#171a21", land: "#86b56e", sea: "#2f86c8", sun: 1.7, sunCol: "#fff1dc", hemi: 1.05, star: 0, home: 0, fog: 0.006 };
   MOODS.cmSub = { top: "#0d1118", hor: "#1a2030", land: "#86b56e", sea: "#2f86c8", sun: 1.7, sunCol: "#eef2ff", hemi: 1.1, star: 0, home: 0, fog: 0.004 };
   MOODS.cmShop = { top: "#18150f", hor: "#2a251e", land: "#86b56e", sea: "#2f86c8", sun: 2.2, sunCol: "#fff0d8", hemi: 1.35, star: 0, home: 0, fog: 0.004 };
-  const ids = [65, 66, 67, 68];
+  const ids = [65, 66, 67, 68, 69];   // 69 でも描く（69 の部屋からふり返ると、開いた棚と作業場が見える。AURA で見回したとき）
   const g = w.place(O.x, O.y, O.z, 0, { r: 320, only: ids });
   // 立ち位置は目の位置（区画の座標）と向き（度。0＝-z を見る、180＝+z を見る）で決める。ux:0 で、どの画面の形でも目の位置が同じ（振り返り・真上・横移動がずれない）
   const at = (id, ex, ey, ez, yaw, mood, px = 0) => {   // px：縦の画面だけ、目を横へずらす量（+ で画面の左へ）
@@ -67,7 +67,10 @@ export function buildCmB(w, A, { O, camAt }) {
   // ================= 建物（区画の中を全部包む）：x -26..26、z -42..14、高さ 22
   { const wall = "#2a2d34";
     nc(box(g, 0.4, 22, 56.4, wall, -26.2, 0, -14)); nc(box(g, 0.4, 22, 56.4, wall, 26.2, 0, -14));
-    nc(box(g, 52.8, 22, 0.4, wall, 0, 0, ZB + 0.2)); nc(box(g, 52.8, 0.4, 56.8, "#1d2026", 0, 22, -14));
+    { const ox0 = -11.6, ox1 = -7.4, oy1 = 8.4;   // 南の壁。作業場の奥の開口（69 へ）だけ抜く（下の OX0・OX1・OY1 と同じ）
+      nc(box(g, ox0 + 26.4, 22, 0.4, wall, (ox0 - 26.4) / 2, 0, ZB + 0.2)); nc(box(g, 26.4 - ox1, 22, 0.4, wall, (ox1 + 26.4) / 2, 0, ZB + 0.2));
+      nc(box(g, ox1 - ox0, FLOOR2, 0.4, wall, (ox0 + ox1) / 2, 0, ZB + 0.2)); nc(box(g, ox1 - ox0, 22 - oy1, 0.4, wall, (ox0 + ox1) / 2, oy1, ZB + 0.2)); }
+    nc(box(g, 52.8, 0.4, 56.8, "#1d2026", 0, 22, -14));
     nc(box(g, 52.8, 0.3, 56.8, "#202329", 0, -0.32, -14));
   }
 
@@ -120,7 +123,7 @@ export function buildCmB(w, A, { O, camAt }) {
       nc(cyl(h, 0.13, 0.13, 0.02, M(i % 3 === 0 ? "#ffe3b0" : "#fff4dc", { e: 0.9 }), 0, -0.01, z < 8 ? -0.21 : 0.21, 16)).rotation.x = PI / 2; });
     // 床のケーブル
     const cab = M("#15161a", { rough: 0.6 });
-    [[new V3(-3.2, 0.03, 6.5), new V3(-3.0, 0.03, 8.6), new V3(-1.4, 0.03, 11), new V3(-2.5, 0.03, 13.6)], [new V3(-3.9, 0.03, 10.5), new V3(-3.4, 0.03, 11.8), new V3(-5.5, 0.03, 13.6)], [new V3(5.8, 0.03, 9.6), new V3(3.4, 0.03, 11.4), new V3(4.6, 0.03, 13.6)]].forEach(p => {
+    [[new V3(-1.8, 0.03, 4.85), new V3(-2.2, 0.03, 7.4), new V3(-1.4, 0.03, 11), new V3(-2.5, 0.03, 13.6)], [new V3(-3.45, 0.03, 10.5), new V3(-3.2, 0.03, 11.8), new V3(-5.5, 0.03, 13.6)], [new V3(5.8, 0.03, 9.6), new V3(3.4, 0.03, 11.4), new V3(4.6, 0.03, 13.6)]].forEach(p => {
       const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 24, 0.025, 6), cab); nc(m); g.add(m); });
   }
   // こちら（セット）を撮っているスタジオカメラ。レンズはこちらの目を向く。上の赤いランプが点いている（撮影中）
@@ -137,7 +140,7 @@ export function buildCmB(w, A, { O, camAt }) {
     if (tally) nc(box(hd, 0.08, 0.05, 0.04, M("#ff2a2a", { e: 2.2 }), 0, 0.36, -0.2));
     return t;
   };
-  studioCam(-3.2, 6.2, new V3(0, 1.72, 0), true);
+  studioCam(-1.68, 4.5, new V3(0, 1.72, 0), true, 0.8);   // 5:4 の画面でも右端で切れない近さと向き
   studioCam(5.8, 9.4, new V3(-7, 1.5, 12), false, 1.25);
   // クロマキーの角（緑の床と壁）、立ち位置の印、緑を照らすライト
   { const G = M("#27b24a", { rough: 0.9 });
@@ -163,7 +166,7 @@ export function buildCmB(w, A, { O, camAt }) {
       x.beginPath(); x.moveTo(168, 200); x.lineTo(270, 150); x.lineTo(276, 166); x.lineTo(176, 232); x.fill();
       x.fillStyle = "#e8ecf2"; x.fillRect(0, H - 34, W, 34); x.fillStyle = "#3d8fd6"; x.fillRect(16, H - 24, 140, 14); x.fillStyle = "#b9c3cf"; x.fillRect(170, H - 24, 220, 14);
     });
-    const ex = -3.9, ez = 10.6, t = grp(g, ex, 0, ez, Math.atan2(-ex, -ez)), sw = 1.9, sh = sw * 9 / 16;   // 画面（+z 向き）をこちらの目へ
+    const ex = -3.45, ez = 10.6, t = grp(g, ex, 0, ez, Math.atan2(-ex, -ez)), sw = 1.7, sh = sw * 9 / 16;   // 画面（+z 向き）をこちらの目へ
     for (const sx of [-1, 1]) { box(t, 0.06, 0.45, 0.06, "#3a3d44", sx * 0.4, 0, -0.08); box(t, 0.08, 0.05, 0.7, "#3a3d44", sx * 0.4, 0.05, -0.08); nc(cyl(t, 0.05, 0.05, 0.05, "#111", sx * 0.4, 0, 0.25, 8)); nc(cyl(t, 0.05, 0.05, 0.05, "#111", sx * 0.4, 0, -0.4, 8)); }
     box(t, sw + 0.1, sh + 0.1, 0.08, "#17181c", 0, 0.4, -0.04);
     nc(plane(t, sw, sh, screenMat(tex, "#3d8fd6"), 0, 0.45, 0.006));   // 床置きの返しモニター（文字の右下にのぞく）
@@ -232,14 +235,23 @@ export function buildCmB(w, A, { O, camAt }) {
     }
   }
 
-  // ================= 68 作業場：部材の山（7割）と、隅の小さな机（3割）。奥の壁にいろいろな紙が貼ってあり、そのうちの1枚が工程表
-  let poster = null, posterCover = null, posterPin = null;
+  // ================= 68 作業場：部材の山（7割）と、隅の小さな机（3割）。奥の壁の真ん中は 69 への開口で、部材を山積みにした可動棚2台と台車2台がふさいでいる。壁には紙（図面・スケッチ・色見本・工程表）
+  const OX0 = CX68 - 2.1, OX1 = CX68 + 2.1, OY1 = FLOOR2 + 3.4;   // 奥の壁の開口（x -11.6..-7.4、床 5.0..8.4）。C の手前の壁の開口と同じ
+  const racks = [], carts = [];
   { const X0 = XR, X1 = XP - 0.15;   // x -15.1..-4.45
     nc(box(g, X1 - X0, 0.02, ZB - ZF, "#8f8a80", (X0 + X1) / 2, FLOOR2, (ZB + ZF) / 2));
-    nc(box(g, X1 - 0.06 - X0, CEIL2 - FLOOR2, 0.06, "#cbbd9f", (X0 + X1 - 0.06) / 2, FLOOR2, ZB - 0.03));   // 奥の壁の板（木）
-    nc(box(g, 0.06, CEIL2 - FLOOR2, ZB - ZF, "#bfb092", X1 - 0.03, FLOOR2, (ZB + ZF) / 2));                 // 仕切りの作業場の面
+    // 奥の壁の板（木）。開口のところだけ抜く
+    { const bc = "#cbbd9f", xa = X0, xb = X1 - 0.06;
+      nc(box(g, OX0 - xa, CEIL2 - FLOOR2, 0.06, bc, (xa + OX0) / 2, FLOOR2, ZB - 0.03)); nc(box(g, xb - OX1, CEIL2 - FLOOR2, 0.06, bc, (OX1 + xb) / 2, FLOOR2, ZB - 0.03));
+      nc(box(g, OX1 - OX0, CEIL2 - OY1, 0.06, bc, CX68, OY1, ZB - 0.03)); }
+    // 開口の枠（作業場の側）、開口の内張り（白。69 の部屋の壁と同じ色）、敷居
+    { const cs = M("#b8a682", { rough: 0.7 }), c = 0.12, lin = M("#f6f3ee", { rough: 0.95, e: 0.22 }), z0 = ZB - 0.06, z1 = ZB + 0.65;
+      nc(box(g, c, OY1 - FLOOR2 + c, 0.04, cs, OX0 - c / 2, FLOOR2, ZB - 0.08)); nc(box(g, c, OY1 - FLOOR2 + c, 0.04, cs, OX1 + c / 2, FLOOR2, ZB - 0.08)); nc(box(g, OX1 - OX0, c, 0.04, cs, CX68, OY1, ZB - 0.08));
+      nc(box(g, 0.02, OY1 - FLOOR2 - 0.02, z1 - z0, lin, OX0 + 0.01, FLOOR2 + 0.02, (z0 + z1) / 2)); nc(box(g, 0.02, OY1 - FLOOR2 - 0.02, z1 - z0, lin, OX1 - 0.01, FLOOR2 + 0.02, (z0 + z1) / 2));
+      nc(box(g, OX1 - OX0 - 0.04, 0.02, z1 - z0, lin, CX68, OY1 - 0.02, (z0 + z1) / 2));
+      nc(box(g, OX1 - OX0 - 0.04, 0.026, z1 - z0 + 0.06, "#a9a397", CX68, FLOOR2, (z0 + z1) / 2 - 0.03)); }
     for (const x of [-12.5, -7.5]) for (const z of [6, 10.5]) { nc(cyl(g, 0.01, 0.01, 0.9, "#222", x, CEIL2 - 0.9, z, 4)); const s = nc(cone(g, 0.3, 0.26, M("#ffe7a8", { e: 1.1 }), x, CEIL2 - 1.15, z, 16)); s.rotation.x = PI; }
-    // 奥の壁に貼った紙：建物の図面、木のスケッチ、色見本、メガネの図。どれも同じくらいの大きさで並ぶ（工程表だけ目立たない）
+    // 奥の壁に貼った紙：建物の図面、木のスケッチ、色見本、メガネの図、工程表。開口の左右に、同じくらいの大きさで並ぶ
     const sheet = (x, y, w0, h0, draw, col) => { const tx = canvasTex(256, Math.round(256 * h0 / w0), draw); nc(plane(g, w0, h0, paperMat(tx, col), x, y - h0 / 2, ZB - 0.075, PI));
       nc(sph(g, 0.025, "#e8452c", x, y + h0 / 2 - 0.06, ZB - 0.09)); };
     const blue = (x, W, H) => { x.fillStyle = "#2f5f9e"; x.fillRect(0, 0, W, H); x.strokeStyle = "#dfe9f7"; x.lineWidth = 3; x.strokeRect(W * 0.2, H * 0.3, W * 0.25, H * 0.6); x.strokeRect(W * 0.5, H * 0.15, W * 0.3, H * 0.75); for (let i = 0; i < 4; i++) { x.strokeRect(W * 0.55, H * (0.22 + i * 0.16), W * 0.08, H * 0.08); x.strokeRect(W * 0.68, H * (0.22 + i * 0.16), W * 0.08, H * 0.08); } x.beginPath(); x.moveTo(W * 0.1, H * 0.9); x.lineTo(W * 0.9, H * 0.9); x.stroke(); };
@@ -250,46 +262,90 @@ export function buildCmB(w, A, { O, camAt }) {
       x.fillStyle = "#c9c4b8"; x.fillRect(W * 0.04, H * 0.04, W * 0.92, H * 0.05); const cols = ["#58b7e8", "#7fe3c4", "#ffd23f", "#ff7a59", "#b98fe6", "#58b7e8", "#7fe3c4", "#ff7a59"];
       for (let r = 0; r < 8; r++) { const y = H * (0.16 + r * 0.1); x.fillStyle = "#b9b4a8"; x.fillRect(W * 0.04, y + 4, W * (0.1 + (r % 3) * 0.03), 8); x.fillStyle = cols[r]; const s = 0.22 + r * 0.055 + (r % 2) * 0.03; x.fillRect(W * s, y, W * (0.12 + (r % 3) * 0.06), H * 0.06); }
       x.strokeStyle = "#e8452c"; x.lineWidth = 3; x.beginPath(); x.moveTo(W * 0.58, H * 0.1); x.lineTo(W * 0.58, H * 0.96); x.stroke(); };
-    sheet(-6.0, FLOOR2 + 3.3, 1.2, 0.85, blue, "#2f5f9e"); sheet(-7.5, FLOOR2 + 3.1, 0.9, 1.15, treeS, "#f4efe2"); sheet(-9.0, FLOOR2 + 3.35, 1.25, 0.85, blue, "#2f5f9e");
-    sheet(-10.6, FLOOR2 + 3.2, 1.0, 0.8, swatch, "#f7f5ef"); sheet(-12.3, FLOOR2 + 3.3, 1.2, 0.85, glassS, "#f4efe2"); sheet(-13.9, FLOOR2 + 3.15, 1.0, 1.2, treeS, "#f4efe2");
-    sheet(-6.9, FLOOR2 + 2.15, 1.0, 0.75, swatch, "#f7f5ef"); sheet(-8.5, FLOOR2 + 2.2, 1.15, 0.8, glassS, "#f4efe2"); sheet(-10.9, FLOOR2 + 2.1, 1.0, 0.7, blue, "#2f5f9e");
-    // 工程表（69 への入口）。止まっているあいだは工程表の絵（posterCover）で、その奥の窓（poster）は見えない。入っていく途中で絵が薄れて 69 が映る
-    { const PX = -12.9, PY = FLOOR2 + 2.15, PW = 1.36, PH = 0.85;
-      nc(box(g, PW + 0.06, PH + 0.06, 0.02, "#e9e4d8", PX, PY - PH / 2 - 0.03, ZB - 0.065));   // 枠（前の面 ZB-0.075。窓の面 ZB-0.085 と 1cm 離す）
-      poster = nc(plane(g, PW, PH, "#fbfaf6", PX, PY - PH / 2, ZB - 0.085, PI));
-      const ct = canvasTex(512, 320, gantt);
-      posterCover = nc(plane(g, PW, PH, new THREE.MeshStandardMaterial({ map: ct, color: ct ? "#ffffff" : "#fbfaf6", roughness: 0.9, transparent: true, opacity: 1, depthWrite: true }), PX, PY - PH / 2, ZB - 0.1, PI));
-      posterCover.renderOrder = 2;
-      posterPin = nc(sph(g, 0.025, "#e8452c", PX, PY + PH / 2 - 0.06, ZB - 0.11)); }
+    sheet(-6.0, FLOOR2 + 3.3, 1.2, 0.85, blue, "#2f5f9e"); sheet(-12.3, FLOOR2 + 3.3, 1.2, 0.85, glassS, "#f4efe2"); sheet(-13.9, FLOOR2 + 3.23, 1.0, 1.2, treeS, "#f4efe2");
+    sheet(-6.2, FLOOR2 + 2.15, 1.0, 0.75, swatch, "#f7f5ef");
+    // 工程表（壁の飾り。入口ではない）
+    { const PX = -12.9, PY = FLOOR2 + 2.15, PW = 1.36, PH = 0.85, ct = canvasTex(512, 320, gantt);
+      nc(box(g, PW + 0.06, PH + 0.06, 0.02, "#e9e4d8", PX, PY - PH / 2 - 0.03, ZB - 0.065));
+      nc(plane(g, PW, PH, paperMat(ct, "#fbfaf6"), PX, PY - PH / 2, ZB - 0.09, PI));
+      nc(sph(g, 0.025, "#e8452c", PX, PY + PH / 2 - 0.06, ZB - 0.105)); }
     // 隅の小さな机（話の中身）：ノートパソコンと台本の紙が1枚
-    { const d = grp(g, -13.4, FLOOR2, 11.8, -PI / 2); box(d, 1.05, 0.04, 0.6, "#a88a62", 0, 0.7, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(d, 0.04, 0.7, 0.04, "#3a3a44", sx * 0.48, 0, sz * 0.26);
+    { const d = grp(g, -13.4, FLOOR2, 10.7, -PI / 2); box(d, 1.05, 0.04, 0.6, "#a88a62", 0, 0.7, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(d, 0.04, 0.7, 0.04, "#3a3a44", sx * 0.48, 0, sz * 0.26);
       box(d, 0.36, 0.015, 0.25, "#2a2d33", -0.15, 0.74, -0.02); const sc = grp(d, -0.15, 0.755, 0.1); sc.rotation.x = -0.2; box(sc, 0.36, 0.24, 0.012, "#2a2d33", 0, 0, 0); nc(plane(sc, 0.32, 0.2, M("#f6f7f9", { e: 0.6 }), 0, 0.02, -0.007, PI));
       const pa = grp(d, 0.25, 0.742, -0.05, 0.2); nc(box(pa, 0.21, 0.004, 0.3, "#fbfaf6", 0, 0, 0));
       for (let k = 0; k < 4; k++) nc(box(pa, k === 3 ? 0.09 : 0.15, 0.002, 0.012, "#8a8f98", k === 3 ? -0.03 : 0, 0.004, -0.09 + k * 0.05));
-      const ch = grp(g, -12.7, FLOOR2, 11.8, -PI / 2); cyl(ch, 0.03, 0.03, 0.45, "#3a3a44", 0, 0, 0, 6); box(ch, 0.42, 0.05, 0.42, "#6a7480", 0, 0.45, 0); box(ch, 0.42, 0.4, 0.05, "#6a7480", 0, 0.5, -0.2); }
-    // 部材の山（作業場の大部分）：組み立て途中の建物、窓のブロック、木、メガネ、モニター、移動の矢印（3軸）、針金の箱
+      const ch = grp(g, -12.7, FLOOR2, 10.7, -PI / 2); cyl(ch, 0.03, 0.03, 0.45, "#3a3a44", 0, 0, 0, 6); box(ch, 0.42, 0.05, 0.42, "#6a7480", 0, 0.45, 0); box(ch, 0.42, 0.4, 0.05, "#6a7480", 0, 0.5, -0.2); }
+    // 部材の山（作業場の大部分）：組み立て途中の建物、窓のブロック、木、メガネ、モニター。真ん中（x -10.6..-8.4）は奥の開口へ向かう通路としてあけておく
     const bldM = new THREE.MeshStandardMaterial({ map: typeof document === "undefined" ? null : windowsTex(), roughness: 0.8 }), frame = M("#d7d9de", { metal: 0.3, rough: 0.5 }), wood = M("#c79a5e", { rough: 0.8 });
     { const b = grp(g, -6.4, FLOOR2, 10.6), W = 2.4, D = 2.2, H = 3.4;   // 組み立て途中の建物（骨組み、はめかけの壁、足場）
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(b, 0.1, H, 0.1, frame, sx * W / 2, 0, sz * D / 2);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(b, 0.1, H - 0.004, 0.1, frame, sx * W / 2, 0, sz * D / 2);
       for (const y of [1.15, 2.3, H - 0.08]) { for (const sz of [-1, 1]) box(b, W, 0.08, 0.08, frame, 0, y, sz * D / 2); for (const sx of [-1, 1]) box(b, 0.08, 0.08, D - 0.1, frame, sx * W / 2, y, 0); }
       box(b, W - 0.12, 1.1, 0.08, bldM, 0, 0.05, -D / 2 + 0.07); box(b, 0.08, 1.1, D - 0.2, bldM, W / 2 - 0.07, 0.05, 0);
       const fl = box(b, 0.08, 1.05, W * 0.55, bldM, -W / 2 - 0.45, 0.02, 0.2); fl.rotation.z = -0.3;   // 立てかけた壁の板
       for (let i = 0; i < 4; i++) box(b, 0.04, 0.04, D + 0.6, "#e0a030", -W / 2 - 0.0 + W + 0.35, 0.6 + i * 0.75, 0); for (const sz of [-1, 1]) box(b, 0.05, H - 0.2, 0.05, "#e0a030", W / 2 + 0.35, 0, sz * (D / 2 + 0.25)); }
-    [[-9.2, 11.8, 1.3, 1.1, 1.0, 0.2], [-9.0, 11.6, 1.0, 0.9, 0.8, -0.3, 1.1], [-10.6, 12.5, 1.1, 1.6, 1.0, 0.1], [-11.6, 11.2, 0.9, 0.8, 0.9, 0.5], [-8.1, 8.6, 0.9, 0.7, 0.9, -0.2], [-8.0, 8.6, 0.7, 0.6, 0.7, 0.4, 0.7]].forEach(q => {
+    [[-11.6, 11.2, 0.9, 0.8, 0.9, 0.5], [-8.1, 8.6, 0.9, 0.7, 0.9, -0.2], [-8.0, 8.6, 0.7, 0.6, 0.7, 0.4, 0.7], [-12.4, 9.0, 1.1, 0.9, 1.0, 0.15], [-12.3, 9.05, 0.8, 0.7, 0.8, -0.3, 0.9]].forEach(q => {
       box(g, q[2], q[3], q[4], bldM, q[0], FLOOR2 + (q[6] || 0), q[1]).rotation.y = q[5]; });   // 窓のブロックの山
-    tree(grp(g, -8.6, FLOOR2, 12.9), 0, 0, 1.25);   // 木（立てたもの・寝かせたもの）
-    { const tl = grp(g, -10.2, FLOOR2 + 0.32, 7.6, 0.6); tl.rotation.z = PI / 2; tree(tl, 0, 0, 0.9); }
+    tree(grp(g, -14.3, FLOOR2, 7.9), 0, 0, 1.25);   // 木（立てたもの・寝かせたもの）
+    { const tl = grp(g, -12.0, FLOOR2 + 0.32, 4.9, 0.3); tl.rotation.z = PI / 2; tree(tl, 0, 0, 0.9); }
     { const tl = grp(g, -6.0, FLOOR2 + 0.3, 6.4, -0.4); tl.rotation.z = -PI / 2; tree(tl, 0, 0, 0.8, "#4f9f5a"); }
     box(g, 1.3, 0.55, 0.9, wood, -12.6, FLOOR2, 6.6);   // 木箱と、その上のメガネ（大きな模型）
     glasses(g, 0.9, -12.6, FLOOR2 + 0.74, 6.85, PI - 0.3);
     glasses(g, 0.45, -7.4, FLOOR2 + 0.98, 8.6, -0.6).rotation.z = 0.2;
     for (let i = 0; i < 3; i++) box(grp(g, -14.0 + i * 0.15, FLOOR2 + 0.02 + i * 0.09, 9.6 + i * 0.05, 1.4 + i * 0.1), 1.2, 0.08, 0.72, "#17181c", 0, 0, 0);   // 積んだモニターの部材
-    { const m = grp(g, -8.9, FLOOR2 + 0.02, 6.1, -0.3); m.rotation.x = -0.25; box(m, 1.3, 0.78, 0.06, "#17181c", 0, 0, 0); nc(plane(m, 1.2, 0.68, M("#2b3b52", { e: 0.25 }), 0, 0.05, -0.035, PI)); }
-    { const gz = grp(g, -10.6, FLOOR2 + 1.05, 12.5);   // 移動の矢印（3軸のハンドル）がついた部品
-      box(gz, 0.5, 0.5, 0.5, "#ff7a59", 0, -0.25, 0);
-      for (const [x, y, z, c] of [[1, 0, 0, "#e8452c"], [0, 1, 0, "#4ee38a"], [0, 0, -1, "#3d8ff0"]]) { const mt = M(c, { e: 0.8 }), dir = new V3(x, y, z); rod(gz, new V3(), dir.clone().multiplyScalar(0.9), 0.025, mt); const h = nc(cone(gz, 0.07, 0.2, mt, 0, 0, 0, 12)); h.position.copy(dir.clone().multiplyScalar(0.95)); h.quaternion.setFromUnitVectors(Y, dir); } }
-    { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.2, 1.2, 1.2)), new THREE.LineBasicMaterial({ color: "#58b7e8", toneMapped: false })); e.position.set(-7.6, FLOOR2 + 0.6, 12.4); e.rotation.y = 0.4; g.add(e);   // 針金の箱（まだ形だけ）
-      cyl(g, 0.25, 0.25, 0.9, "#ff7a59", -9.7, FLOOR2, 10.4, 16); sph(g, 0.3, "#ffd23f", -7.0, FLOOR2 + 0.3, 7.6); cone(g, 0.35, 0.8, M("#b98fe6", { flat: true }), -13.6, FLOOR2, 11.6, 6); box(g, 0.6, 0.6, 0.6, "#7fe3c4", -11.0, FLOOR2, 6.4).rotation.y = 0.5; }
+    { const m = grp(g, -11.5, FLOOR2 + 0.02, 7.9, -0.2); m.rotation.x = -0.25; box(m, 1.3, 0.78, 0.06, "#17181c", 0, 0, 0); nc(plane(m, 1.2, 0.68, M("#2b3b52", { e: 0.25 }), 0, 0.05, -0.035, PI)); }
+    cyl(g, 0.25, 0.25, 0.9, "#ff7a59", -13.9, FLOOR2, 8.6, 16); sph(g, 0.3, "#ffd23f", -7.0, FLOOR2 + 0.3, 7.6); cone(g, 0.35, 0.8, M("#b98fe6", { flat: true }), -13.6, FLOOR2, 11.6, 6); box(g, 0.6, 0.6, 0.6, "#7fe3c4", -11.0, FLOOR2, 6.4).rotation.y = 0.5;
+
+    // ---- 可動棚（2台）と台車（2台）：奥の開口の前をふさぐ。68→69 で左右へゆっくり退く
+    // 棚：幅 2.27、奥行き 0.9、高さ 3.55。背板はすき間なく、閉じたときは真ん中で 4cm 重なる（右の棚が手前）。開口（幅 4.2、高さ 3.4）より左右 15cm・上 15cm 大きくふさぐ
+    const steel = M("#7d838d", { metal: 0.45, rough: 0.45 }), board = M("#5d636c", { metal: 0.3, rough: 0.6 }), back = M("#454a52", { rough: 0.8 }), endP = M("#c8562f", { rough: 0.55 });
+    const PRIM = ["#ff7a59", "#ffd23f", "#4ee38a", "#58b7e8", "#b98fe6", "#7fe3c4"];
+    /** 部材を1つ置く（t の上、x,z が真ん中、y が底）。kind と大きさ s は rng から。幅 sx×奥行き sz の中におさめる */
+    const part = (t, x, y, z, R, maxH, sx, sz) => {
+      const k = (R() * 7) | 0, c = PRIM[(R() * PRIM.length) | 0];
+      if (k === 0) { const w0 = Math.min(sx, 0.35 + R() * 0.35), h0 = Math.min(maxH, 0.3 + R() * 0.45); box(t, w0, h0, Math.min(sz, 0.3 + R() * 0.3), bldM, x, y, z).rotation.y = (R() - 0.5) * 0.3; }   // 窓のブロック
+      else if (k === 1) { const s = Math.min(maxH / 2.1, 0.33); tree(grp(t, x, y, z), 0, 0, s, R() < 0.5 ? "#3f8f5a" : "#5f9a4e"); }                                                        // 小さな木
+      else if (k === 2) { glasses(t, Math.min(sx, 0.42), x, y + 0.13, z * 0.3, PI + (R() - 0.5) * 0.4); }                                                                           // メガネの部材（つるは奥へ。棚からはみ出さない）
+      else if (k === 3) { const r = Math.min(0.16, sx / 2 - 0.02); cyl(t, r, r, Math.min(maxH, 0.25 + R() * 0.3), c, x, y, z, 14); }
+      else if (k === 4) { const r = Math.min(0.17, maxH / 2, sx / 2 - 0.02); sph(t, r, c, x, y + r, z); }
+      else if (k === 5) { cone(t, Math.min(0.17, sx / 2 - 0.02), Math.min(maxH, 0.4 + R() * 0.2), M(c, { flat: true }), x, y, z, 6); }
+      else { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: "#58b7e8", toneMapped: false })); const s = Math.min(maxH, sx, sz, 0.4); e.scale.setScalar(s); e.position.set(x, y + s / 2, z); e.rotation.y = R() * 0.6; t.add(e); }   // 針金の箱
+    };
+    const RW = 2.27, RD = 0.9, LV = [0.1, 0.95, 1.8, 2.65], RT = 3.55;
+    const rack = (xc, zc, side, seed, hgt) => {   // side：外側（退く向き）が -1（右、x の小さい方）か +1（左）
+      const t = grp(g, xc, FLOOR2, zc), R = rng(seed);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(t, 0.05, hgt - 0.02, 0.05, steel, sx * (RW / 2 - 0.025), 0.02, sz * (RD / 2 - 0.025));   // 柱
+      nc(box(t, RW - 0.004, hgt - 0.02, 0.02, back, 0, 0.012, RD / 2 - 0.012));                                                     // 背板（すき間なし。床から 1.2cm）
+      nc(box(t, 0.02, hgt - 0.02, RD - 0.1, endP, side * (RW / 2 - 0.01), 0.02, 0));                                       // 外側の妻板
+      for (const y of [...LV, hgt - 0.04]) nc(box(t, RW - 0.06, 0.03, RD - 0.06, board, 0, y, 0));                       // 棚板
+      nc(box(t, RW - 0.02, 0.09, 0.03, "#2f3238", 0, 0.012, -RD / 2 + 0.03));                                              // 下の幕板（前）
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) nc(cyl(t, 0.035, 0.035, 0.05, "#1b1c20", sx * (RW / 2 - 0.1), 0.03, sz * (RD / 2 - 0.12), 10));   // 車輪（床のレールの上）
+      { const hw = grp(t, side * (RW / 2 + 0.005), 1.1, -0.05); hw.rotation.z = -side * PI / 2;   // 妻板のハンドル（回して動かす。外へ向く）
+        cyl(hw, 0.02, 0.02, 0.08, "#2a2d33", 0, 0, 0, 8); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 8, 28), steel); rim.rotation.x = PI / 2; rim.position.y = 0.08; rim.castShadow = false; hw.add(rim);
+        for (let i = 0; i < 3; i++) { const sp = box(hw, 0.02, 0.02, 0.2, steel, 0, 0.07, 0); sp.rotation.y = i * TAU / 3; sp.position.set(0.1 * Math.sin(i * TAU / 3), 0.08, 0.1 * Math.cos(i * TAU / 3)); } }
+      // 段ごとに部材を詰める（前後2列。棚の外へはみ出さない）
+      [...LV].forEach((y0, li) => { const top = (li < LV.length - 1 ? LV[li + 1] : hgt - 0.04) - y0 - 0.08; let x = -RW / 2 + 0.12;
+        while (x < RW / 2 - 0.3) { const w0 = 0.28 + R() * 0.22; if (x + w0 > RW / 2 - 0.08) break;
+          for (const zz of [0.18, -0.2]) if (R() < 0.85) part(t, x + w0 / 2, y0 + 0.03, zz, R, top * (0.6 + R() * 0.4), w0 - 0.04, 0.36);
+          x += w0 + 0.04; } });
+      // 天板の上にも少し（天井 9.0 より 30cm 以上下）
+      for (let i = 0; i < 3; i++) part(t, -0.7 + i * 0.7, hgt, (R() - 0.5) * 0.3, R, 0.3, 0.5, 0.5);
+      return t;
+    };
+    const cart = (xc, zc, side, seed) => {   // 平台車：天板の上に部材を積む。取っ手は外側
+      const t = grp(g, xc, FLOOR2, zc), R = rng(seed), CW = 1.5, CD = 0.7;
+      box(t, CW, 0.05, CD, "#3d6fa8", 0, 0.14, 0); nc(box(t, CW + 0.02, 0.02, CD + 0.02, "#2a2d33", 0, 0.12, 0));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = grp(t, sx * (CW / 2 - 0.12), 0, sz * (CD / 2 - 0.1)); box(w, 0.05, 0.055, 0.05, "#2a2d33", 0, 0.08, 0); nc(cyl(w, 0.045, 0.045, 0.03, "#1b1c20", 0, 0.045, 0, 12)).rotation.x = PI / 2; nc(w.children[1]).position.y = 0.045; }
+      { const hx = side * (CW / 2 - 0.03); for (const sz of [-1, 1]) cyl(t, 0.015, 0.015, 0.85, "#c9ccd2", hx, 0.19, sz * (CD / 2 - 0.08), 8); const bar = cyl(t, 0.015, 0.015, CD - 0.16, "#c9ccd2", hx, 1.04, 0, 8); bar.rotation.x = PI / 2; bar.position.y = 1.04; }
+      let x = -CW / 2 + 0.15;
+      while (x < CW / 2 - 0.35) { const w0 = 0.3 + R() * 0.25; if (x + w0 > CW / 2 - 0.12) break; part(t, x + w0 / 2, 0.19, (R() - 0.5) * 0.2, R, 0.8 + R() * 0.4, w0 - 0.04, CD - 0.1); x += w0 + 0.05; }
+      return t;
+    };
+    // 閉じた位置：右の棚 x -11.75..-9.48（z 12.92..13.82）、左の棚 x -9.52..-7.25（z 12.96..13.86）。開くと 2.2m ずつ外へ（右 -13.95..-11.68、左 -7.32..-5.05）
+    racks.push({ t: rack(CX68 - 1.115, 13.37, -1, 31, RT), x0: CX68 - 1.115, dx: -2.2 });
+    racks.push({ t: rack(CX68 + 1.115, 13.41, 1, 32, RT + 0.02), x0: CX68 + 1.115, dx: 2.2 });
+    carts.push({ t: cart(CX68 - 0.95, 12.42, -1, 41), x0: CX68 - 0.95, dx: -2.35 });
+    carts.push({ t: cart(CX68 + 0.95, 12.42, 1, 42), x0: CX68 + 0.95, dx: 2.35 });
+    { const ra = M("#6f6a60", { metal: 0.5, rough: 0.4 }); for (const z of [13.06, 13.72]) nc(box(g, 9.2, 0.012, 0.05, ra, -9.55, FLOOR2 + 0.02, z)); }   // 床のレール（棚の車輪の下）
   }
 
   // ================= 立ち位置（目の位置）
@@ -307,8 +363,19 @@ export function buildCmB(w, A, { O, camAt }) {
   FX["66>67"] = { hop: 0, dur: 3000, m0: 0.3, m1: 0.4, uiWorld: 1 };
   // 67→68：高さを変えずに右へまっすぐ横移動。仕切りの手前のラックの陰から、隣の作業場へ
   FX["67>68"] = { hop: 0, dur: 2800, m0: 0.35, m1: 0.3, uiWorld: 1 };
-  // 68→69：奥の壁の工程表のポスターに入る（行き先は区画C）。止まっているあいだは工程表の絵のまま、寄っていく途中で絵が薄れて 69 が映る
-  w.cmPosterP = w.makePortal(poster, [], 69, { k0: 0 });
-  const setCover = a => { if (posterCover) { posterCover.material.opacity = a; posterCover.visible = a > 0.002; posterPin.visible = a > 0.5; } };   // 画びょうも絵と一緒に外れる
-  FX["68>69"] = { type: "PORTAL", portal: w.cmPosterP, dur: 3200, fx: (u, W, tr, end) => setCover(end ? 1 : 1 - smooth((u - 0.22) / 0.3)) };
+  // 68→69：部材の棚が左右に開いて、奥の白い一角へまっすぐ進む（行き先 69 は区画 C。作業場の奥の壁の向こうに、同じ床の高さでつづく）。
+  //   カメラは止まったまま、台車と可動棚がゆっくり左右へ退く（u 0.02〜0.44）。開いた通路を、高さも向きも変えずにまっすぐ前へ進み（u 0.3〜1）、69 の目で止まる。
+  //   なぜ：3D の部材をどけたら、残るのは平らなスライド＝3D じゃなくても使える作り方。69 の文字は、カメラが開口に近づくころ（u 0.6〜0.9）に濃くなる
+  const sm5 = x => { x = Math.max(0, Math.min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); };   // 重さのある動き（ゆっくり動き出して、ゆっくり止まる）
+  let openV = -1;
+  const setOpen = u => { if (openV === u) return; openV = u;
+    const vc = sm5((u - 0.02) / 0.36), vr = sm5((u - 0.06) / 0.38);
+    for (const c of carts) c.t.position.x = c.x0 + c.dx * vc; for (const r of racks) r.t.position.x = r.x0 + r.dx * vr; };
+  w.idles.push(() => { const tr = w.tr; if (tr && tr.F === 68 && tr.T === 69) setOpen(w.u ?? 0); else setOpen(w.id === 69 || w.id === 70 ? 1 : 0); });
+  FX["68>69"] = { hop: 0, flat: 1, dur: 5400, m0: 0.45, m1: 0.45, uiWorld: 1, uiArr: [0.6, 0.3], cam: (S, e, w2, tr) => {
+    const g2 = inOut(Math.max(0, Math.min(1, ((w2.u ?? 0) - 0.3) / 0.7))), C = camAt(tr.SA).lerp(camAt(tr.SB), g2);
+    S.sig = 1; S.yaw = tr.SA.yaw; S.pitch = tr.SA.pitch + (tr.SB.pitch - tr.SA.pitch) * g2; S.o.copy(tr.SA.o).lerp(tr.SB.o, g2);
+    S.p.copy(C).sub(new V3(-S.o.x, 1.72 - S.o.y, 6 - S.o.z).applyAxisAngle(Y, S.yaw));
+  } };
+  w.cmB = { OX0, OX1, OY1, racks, carts, setOpen };   // 確認スクリプト用
 }

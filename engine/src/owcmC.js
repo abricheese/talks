@@ -1,7 +1,8 @@
 // 12/19 Claude Meetup（ns cm1219）の区画 C。場所 69, 70。owcm.js から呼ばれる。O は区画の原点（世界の座標）
+// 区画は 180度回して置く（中の座標で -z を見る作り。世界では +z を見る）。B の作業場（68）の奥の壁のすぐ向こうに、同じ床の高さでつづく同じ建物の一角。
 //   69（10 Claude Duetでのスライドの作り方）：平らなスライドが3枚立つ、明るく簡素な部屋。
 //       なぜ：3Dじゃなくても使える作り方の話なので、3Dの飾りをやめて「普通の平らなスライド」を置く。3枚は話の3つ（中身のチャンネル・見た目のチャンネル・指摘）。
-//       入口は区画 B（68 作業場の壁の工程表ポスター）。入った先は、この部屋を A(69) の立ち位置から見た絵。
+//       入口は手前の壁の開口（68 の作業場の奥の壁の開口と同じ所）。68 では部材の可動棚が開口をふさいでいて、棚が左右に退くと見える（B が作る）。
 //   70（11 おわり）：部屋の窓の外。広場の向こうに会場の入口と、文字のない看板が立つ。夕方の手前の落ち着いた外光。
 //       なぜ：話が終わって部屋（作り方の話）から外へ出ると、今日の会場の前。窓は奥の壁に同じ形で並ぶ5つの1つで、すりガラス（外は見えない）。
 //   69→70：窓から外へ出る（この発表で1回だけ）。すりガラスの両開きの窓が外へ開き、カメラは高さを変えずに開口の真ん中をまっすぐ抜ける。
@@ -22,6 +23,7 @@ function skyBox(g, sx, sy, sz, bot, top, x, y, z) {
   const geo = new THREE.BoxGeometry(sx, sy, sz, 1, 10, 1), c = new THREE.Color(), a = new THREE.Color(bot), b = new THREE.Color(top), col = [];
   const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const t = Math.max(0, pos.getY(i) / sy + 0.5); c.copy(a).lerp(b, Math.pow(t, 0.6)); col.push(c.r, c.g, c.b); }
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  { const gz = geo.groups[4], idx = Array.from(geo.index.array); idx.splice(gz.start, gz.count); geo.setIndex(idx); geo.clearGroups(); }   // 作業場側（区画の +z）の面は張らない：戸口から振り返っても空の面がふさがない
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, toneMapped: false }));
   m.position.set(x, y + sy / 2, z); m.castShadow = false; m.receiveShadow = false; g.add(m); return m;
 }
@@ -29,16 +31,24 @@ function skyBox(g, sx, sy, sz, bot, top, x, y, z) {
 export function buildCmC(w, A, { O, camAt }) {
   MOODS.cmRoom = MOOD_ROOM; MOODS.cmGate = MOOD_GATE;
   const ids = [69, 70];
-  const g = w.place(O.x, O.y, O.z, 0, { r: 200, only: ids });
-  const W = (x, y, z) => new V3(O.x + x, O.y + y, O.z + z);   // 区画の座標→世界
+  const g = w.place(O.x, O.y, O.z, 180, { r: 200, only: ids });
+  const W = (x, y, z) => new V3(O.x - x, O.y + y, O.z - z);   // 区画の座標→世界（180度回してある）
+  const Yax = new V3(0, 1, 0);
+  // 立ち位置は目の位置（区画の座標、-z を見る）で決める。ux:0 で、どの画面の形でも目が同じ所（68→69→70 が一直線になる）
+  const at = (id, ex, ey, ez, mood) => A(id, W(ex, ey - 1.72, ez - 6), 180, mood, { ux: 0, hz: -4, port: { ox: 0, oy: 0 } });
+  const EX = 4.0, DW = 2.1, DH = 3.4;   // 目の道の x（出口の窓の真ん中）。手前の壁の開口の半分の幅と高さ（B の作業場の奥の壁の開口と同じ）
 
-  // ================= 69 部屋（内側の面：x -4.5〜13、z -7〜12、天井 4.2。カメラのうしろは 6m あけてある：B のポスターからの入り方で引いても壁の外に出ない）。p69 は区画の原点。カメラは +z 側から -z を向く
+  // ================= 69 部屋（内側の面：x -4.5〜13、z -7〜12、天井 4.2）。目は (4, 1.72, 6)。カメラは +z 側から -z を向く。手前の壁（z 12）の開口から入ってくる
   const RX0 = -4.5, RX1 = 13.0, RZ0 = -7.0, RZ1 = 12.0, H = 4.2, T = 0.25, CX = (RX0 + RX1) / 2, CZ = (RZ0 + RZ1) / 2, DX = RX1 - RX0, DZ = RZ1 - RZ0;
   const wall = M("#f6f3ee", { rough: 0.95, e: 0.22 }), wood = M("#d9bc94", { rough: 0.7 }), ceil = M("#f1efea", { basic: true });
   box(g, DX + 2 * T - 0.04, 0.3, DZ + 2 * T - 0.04, wood, CX, -0.3, CZ).castShadow = false;                                   // 床（上面 y=0）
   nc(box(g, DX + 2 * T - 0.04, 0.3, DZ + 2 * T - 0.04, ceil, CX, H, CZ));                                                      // 天井（下面 y=H）
   nc(box(g, T, H + 0.1, DZ + 2 * T, wall, RX0 - T / 2, -0.05, CZ)); nc(box(g, T, H + 0.1, DZ + 2 * T, wall, RX1 + T / 2, -0.05, CZ));   // 左右の壁
-  nc(box(g, DX, H + 0.1, T, wall, CX, -0.05, RZ1 + T / 2));                                                      // 手前の壁（カメラのうしろ）
+  // 手前の壁（カメラのうしろ。68 の作業場とのあいだ）。目の道の所に開口（幅 2*DW、高さ DH）
+  nc(box(g, EX - DW - RX0, H + 0.1, T, wall, (RX0 + EX - DW) / 2, -0.05, RZ1 + T / 2)); nc(box(g, RX1 - EX - DW, H + 0.1, T, wall, (EX + DW + RX1) / 2, -0.05, RZ1 + T / 2));
+  nc(box(g, 2 * DW, H + 0.05 - DH, T, wall, EX, DH, RZ1 + T / 2));
+  { const FR2 = M("#e6e2da", { rough: 0.6 }), c = 0.1, cz = RZ1 - 0.02;   // 開口の部屋側の枠
+    nc(box(g, c, DH - 0.01, 0.04, FR2, EX - DW - c / 2 + 0.01, 0, cz)); nc(box(g, c, DH - 0.01, 0.04, FR2, EX + DW + c / 2 - 0.01, 0, cz)); nc(box(g, 2 * DW + 2 * c, c, 0.04, FR2, EX, DH - 0.01, cz)); }   // 壁の開口の面から 1cm 内へ（面を重ねない）
   // 奥の壁：同じ形の縦長の窓が5つ。どれもすりガラス。3つ目（x=4.0）の窓が外への出口（ほかと同じ形・同じ大きさ）
   const WX = [-1.6, 1.2, 4.0, 6.8, 9.6], WW = 1.4, WS = 0.75, WT = 3.9, ZW = RZ0 - T / 2, EXIT = 2;
   nc(box(g, DX, WS + 0.05, T, wall, CX, -0.05, ZW)); nc(box(g, DX, H + 0.05 - WT, T, wall, CX, WT, ZW));
@@ -74,14 +84,15 @@ export function buildCmC(w, A, { O, camAt }) {
     if (kind === 2) { [[-0.55, 0], [-0.1, 0.04], [0.35, -0.02]].forEach(q => fl(0.34, 0.3, "#fbe7a6", q[0] + 0.1, 0.2 + q[1])); fl(BW * 0.4, 0.045, "#d6d8db", -BW * 0.24, BH - 0.3); }   // 指摘（メモ）
     return t;
   };
-  slide(6.2, -2.8, -0.3, "#58b7e8", 0); slide(8.4, -4.1, -0.3, "#ff8a5c", 1); slide(10.6, -5.4, -0.3, "#9b7fd6", 2);   // 目の道（x 3.3〜4.7→窓 4.0）から 0.8m 以上はなす
+  slide(6.2, -2.8, -0.3, "#58b7e8", 0); slide(8.4, -4.1, -0.3, "#ff8a5c", 1); slide(10.6, -5.4, -0.3, "#9b7fd6", 2);   // 目の道（x 4.0）から 1m 以上はなす
   { const p = grp(g, 12.2, 0, 7.6); cyl(p, 0.22, 0.17, 0.42, "#e8e2d6", 0, 0, 0, 16); ico(p, 0.42, M("#6a9a5a", { flat: true }), 0, 0.85, 0, 1); }   // 右の手前の隅の鉢植え
-  A(69, W(0, 0, 0), 0, "cmRoom", { hz: -4, port: { ox: -5.0, oy: -1.7 } });   // 縦の画面：いつもどおり世界を 1.7m 下げる（目は 3.42m。窓の上の縁 3.9m より下を通る）
+  at(69, EX, 1.72, 6, "cmRoom");
 
   // ================= 70 外：窓を出た先の広場と、会場の入口・看板。p70 は、窓の z が目の道の真ん中になる所（69 の目 z=6、70 の目 z=2*ZW-6）
   const P70Z = 2 * ZW - 6 - 6;
-  skyBox(g, 130, 70, 130, "#fbe3c8", "#7aa6dc", 4, -3, -20);
-  box(g, 120, 0.3, 120, "#cdc7bc", 4, -0.33, -20).castShadow = false;                                            // 地面（上面 y=-0.03。部屋の床より少し低い）
+  // 空と地面は、部屋の手前の壁（z 12.25）より手前（+z、B の建物の中）へ出さない
+  skyBox(g, 130, 70, 97, "#fbe3c8", "#7aa6dc", 4, -3, -36.3);
+  box(g, 120, 0.3, 92.2, "#cdc7bc", 4, -0.33, -33.9).castShadow = false;                                         // 地面（上面 y=-0.03。部屋の床より少し低い。建物は丘の斜面に建っていて、この側の地面は中2階の高さ）
   { const pv = M("#dcd6cb", { rough: 0.95 }); for (let i = 0; i < 6; i++) nc(box(g, 26, 0.02, 0.12, pv, 5, -0.03, -10 - i * 5)); }   // 広場の石の目地
   nc(box(g, DX + 2 * T, 0.6, DZ + 2 * T, "#e6e0d4", CX, H + 0.3, CZ));                                             // 部屋のある建物の屋根（ふだんは見えない）
   // 会場の建物（奥）。入口のガラス戸と庇、入口の上の帯は文字のない看板
@@ -104,20 +115,21 @@ export function buildCmC(w, A, { O, camAt }) {
   for (const [x, z] of [[-5, -34], [17, -34]]) { box(g, 4.0, 0.5, 1.2, "#9a9184", x, 0, z); nc(box(g, 3.8, 0.12, 1.0, M("#6f8f55", { flat: true }), x, 0.5, z)); }
   for (const [x, z] of [[-2.5, -28], [18.5, -28]]) { cyl(g, 0.06, 0.08, 3.6, "#3a3d44", x, 0, z, 8); nc(sph(g, 0.2, M("#ffe2b0", { e: 1.3 }), x, 3.75, z)); }
   { const r = rng(70); for (let i = 0; i < 16; i++) { const h = 6 + r() * 10; nc(box(g, 5.5, h, 5, M("#cbd0dc", { basic: true }), -45 + i * 6.5, 0, -64 - r() * 4)); } }   // 遠くの町の影
-  A(70, W(0, 0, P70Z), 0, "cmGate", { hz: -4, port: { ox: -5.0, oy: -1.7 } });
+  at(70, EX, 1.72, P70Z + 6, "cmGate");
 
   // ================= 69→70：窓から外へ。戸は遷移の始めに外へ開き、戻るときは同じ動きの逆で閉じる
-  const Y = new V3(0, 1, 0);
+  const Y = Yax;
   let openV = -1;
   const setOpen = v => { if (openV === v) return; openV = v; const a = smooth(v) * 100 * RAD; for (const q of sashes) q.hg.rotation.y = q.s < 0 ? a : -a; };   // 左の戸は +a、右の戸は -a で外（-z）へ
   w.idles.push(() => { const tr = w.tr; if (tr && tr.F === 69 && tr.T === 70) setOpen(clamp(((w.u ?? 0) - 0.14) / 0.3)); else setOpen(w.id === 70 ? 1 : 0); });
   const WC = W(WX[EXIT], 0, ZW);
-  w.FX["69>70"] = { uiWorld: 1, hop: 0, flat: 1, dur: 3400, cam: (S, e, w2, tr) => {
-    const CA = camAt(tr.SA), CB = camAt(tr.SB), cy = Math.max(WS + 0.5, Math.min(WT - 0.45, (CA.y + CB.y) / 2));
+  // uiArr：70 の文字と QR は、カメラが窓を抜けるころ（u 0.5〜0.8）に濃くなる（窓が開き始めたころから窓の中に小さく浮いて見えないように）
+  w.FX["69>70"] = { uiWorld: 1, hop: 0, flat: 1, dur: 3400, uiArr: [0.5, 0.3], cam: (S, e, w2, tr) => {
+    const CA = camAt(tr.SA), CB = camAt(tr.SB), cy = O.y + Math.max(WS + 0.5, Math.min(WT - 0.45, (CA.y + CB.y) / 2 - O.y));
     const Wc = new V3(WC.x, cy, WC.z), P = Wc.clone().multiplyScalar(2).sub(CA.clone().add(CB).multiplyScalar(0.5));
     const C = CA.clone().multiplyScalar((1 - e) * (1 - e)).add(P.multiplyScalar(2 * e * (1 - e))).add(CB.clone().multiplyScalar(e * e));
     S.sig = 1; S.yaw = tr.SA.yaw; S.pitch = lerp(tr.SA.pitch, tr.SB.pitch, e); S.o.copy(tr.SA.o).lerp(tr.SB.o, e);
     S.p.copy(C).sub(new V3(-S.o.x, 1.72 - S.o.y, 6 - S.o.z).applyAxisAngle(Y, S.yaw));
   } };
-  w.cmC = { WC, ZW, WS, WT, WW, f, P70Z };   // 確認スクリプト用
+  w.cmC = { WC, ZW, WS, WT, WW, f, P70Z, EX, DW, DH, W };   // 確認スクリプト用
 }
