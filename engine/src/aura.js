@@ -6,7 +6,8 @@
 //     移動（板を動かすモードのオン／オフ）・計る／止める（残り時間）・戻す（板を最初の位置へ。移動中だけ）
 //   移動モード中だけ、手元の板（スクリーン・台本・X投稿）を指してつまむと動かせる
 //   手を上げて文字を指す：指した文字が光る（スクリーンにも出る）
-//   握る（グリップ）：今いる場所を舞台の原点にし直す
+//   舞台の置き場所（12/17）：現実の床に合わせて一度決めたら動かさない（auraplace.js）。手首の「ここを正面」で、2秒後の場所と向きに置き直す。
+//   「床合わせ」で今の頭（立っている前提）と測った床から高さを決め直す。握る（グリップ）では置き直さない（マイクを持つ手で勝手に動いたため）
 import * as THREE from "three";
 import { AuraStage } from "./aurastage.js";
 import { Sets } from "./sets.js";
@@ -15,6 +16,7 @@ import { makeXrBg, bgStart, bgSave, solidStart, solidButton } from "./xrbg.js";
 import { makeFrontHole } from "./fronthole.js";
 import { solidUI } from "./world.js";
 import { classifySwipe, palmToward } from "./gesture.js";
+import { AuraPlacer } from "./auraplace.js";
 import { createBus, presenterKey, clampK, scenes, N, store, stepKeys, ART, timerFromWire, params, NS } from "./common.js";
 
 const JOINTS = ["wrist", "thumb-tip", "index-finger-tip", "middle-finger-tip", "ring-finger-tip", "pinky-finger-tip"];
@@ -72,6 +74,7 @@ async function main() {
       else if (m.type === "frame") stage.setMirrorFrame(m.d);
       else if (m.type === "spot") stage.setSpot(m.x);
       else if (m.type === "camgeo") stage.setCamGeo(m.g || null);
+      else if (m.type === "ptack" && Array.isArray(m.h)) stage.setPointAck(m.h);   // Mac の投影で、Aura が指したのと同じ文字が光った
       else if (m.type === "reload" && m.v && m.v !== String(window.__V || "")) { const u = new URL(location.href); u.searchParams.set("_v", m.v); location.replace(u.href); }   // 発表者画面の「本番前の確認」から
     },
     onStatus(s) {
@@ -136,7 +139,7 @@ async function main() {
 
   const ray = new THREE.Raycaster();
   async function enter(mode) {
-    const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["hand-tracking", "local-floor"] });
+    const session = await navigator.xr.requestSession(mode, { optionalFeatures: ["hand-tracking", "local-floor", "hit-test", "anchors", "plane-detection"] });
     try { const w = document.querySelector("#why"); if (w && session.environmentBlendMode) w.textContent = "表示の合成：" + session.environmentBlendMode; } catch {}   // 録画で UI が薄い原因の切り分け用（additive なら光を足すだけの表示）
     let floor = true;
     try { renderer.xr.setReferenceSpaceType("local-floor"); await renderer.xr.setSession(session); }
@@ -145,41 +148,26 @@ async function main() {
     hole.ar = mode === "immersive-ar"; stage.holeOn = hole.on && hole.ar;
     xrbg.start(mode === "immersive-ar", bgWant);   // MR で背景なし：世界は描かず現実が見える。背景あり：世界を描き、空の色で現実を覆う
     document.body.classList.add("in-xr");
-    let recenter = true, lastSend = 0;
-    // 12/2 本人「スライドがすごく高いところに出る。位置リセットしても直らない。向きが変になることも」：
-    //  ・本体が位置合わせをやり直す（reset）と、空間の原点が動く。その知らせを受けたら、今の場所と顔の向きで置き直す
-    //  ・知らせなしに原点が飛んだとき（1コマで頭が 0.4m 以上、または大きく回った＝人の動きではありえない）は、頭から見た舞台の場所と向きをそのまま保つ
-    const onRefReset = () => { recenter = true; };
-    try { const rs = renderer.xr.getReferenceSpace(); rs && rs.addEventListener && rs.addEventListener("reset", onRefReset); } catch {}
-    const prevHead = new THREE.Matrix4(); let prevHeadAt = 0;
-    const keepOnJump = (headM, t) => {
-      if (prevHeadAt && t - prevHeadAt < 1000) {
-        const a = new THREE.Vector3().setFromMatrixPosition(prevHead), b = new THREE.Vector3().setFromMatrixPosition(headM);
-        const qa = new THREE.Quaternion().setFromRotationMatrix(prevHead), qb = new THREE.Quaternion().setFromRotationMatrix(headM);
-        if (a.distanceTo(b) > 0.4 || qa.angleTo(qb) > 0.7) {
-          const R = headM.clone().multiply(prevHead.clone().invert());
-          stage.root.updateMatrix(); const M = R.multiply(stage.root.matrix), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-          M.decompose(p, q, sc); const e = new THREE.Euler().setFromQuaternion(q, "YXZ");
-          stage.root.position.copy(p); stage.root.rotation.set(0, e.y, 0); stage.root.updateMatrixWorld(true);
-        }
-      }
-      prevHead.copy(headM); prevHeadAt = t;
-    };
-    // 床の高さ：本体の言う床（local-floor）は、ずれていたり、床ではなく頭の高さが 0 になっていたりすることがある（そのとき舞台ごと 1m 以上高く出る）。
-    // 置き直すときの頭の高さが立っている人としてありえる範囲（1.15〜2.0m）のときだけ本体の床を信じ、そうでなければ目の高さを 1.6m として頭から決める。?eye=1.62 で、いつも頭から決める
+    let lastSend = 0;
+    // 12/17：舞台の置き場所は auraplace.js が決める（現実の床に合わせて一度決めたら、本体の原点の動き・頭の飛び・握る手では動かさない）。
+    // ?eye=1.62 で、いつも目の高さから決める
     const EYE = Number(params.get("eye")) > 0.8 ? Number(params.get("eye")) : 0;
-    // 12/10 本人「横の文字や板がすごく高く出ることがある。確実に手で直せるように」：手首の「高さ」で、今の頭の高さから舞台の高さを決め直す（向きと場所は変えない）。
-    // 一度押したら、そのあとの置き直しも頭から決める（本体の床は信じない）。「↑」「↓」は 5cm ずつ。直したぶん（yAdj）は置き直しても残る
-    let headBased = false, yAdj = 0;
-    const rootY = () => (!headBased && !EYE && floor && head.y > 1.15 && head.y < 2.0 ? 0 : head.y - (EYE || 1.6)) + yAdj;
-    const fixHeight = () => { headBased = true; yAdj = 0; stage.root.position.y = rootY(); stage.root.updateMatrixWorld(true); };
-    const nudgeY = d => { yAdj = Math.max(-1.5, Math.min(1.5, yAdj + d)); stage.root.position.y += d; stage.root.updateMatrixWorld(true); };
+    const placer = new AuraPlacer({ eye: EYE, store });
+    placer.start(session, { localFloor: floor });
+    try { const rs = renderer.xr.getReferenceSpace(); rs && rs.addEventListener && rs.addEventListener("reset", e => placer.onReset(e)); } catch {}
+    const applyPlace = () => {
+      const p = placer.pose; if (!p) return;
+      stage.root.position.set(p.x, p.floorY, p.z); stage.root.rotation.set(0, p.ry, 0); stage.root.updateMatrixWorld(true);
+      stage.faceDesk();
+    };
+    const fixHeight = () => { placer.requestFloor(head.y); applyPlace(); };
+    const nudgeY = d => { placer.nudge(d); applyPlace(); };
     const grabs = new Map();       // inputSource → { panel, dist, offset }
     const swipes = new Map();      // inputSource → [{ t, p:[x,y,z] }]（つまんでいる間の手の位置）
     let palmSince = 0, menuOn = false;
     const m = new THREE.Matrix4(), inv = new THREE.Matrix4(), head = V(), headQ = new THREE.Quaternion(), s = V();
     const dummy = new THREE.Object3D();
-    const dbg = window.__aura = {};       // 確かめる用（手の判定の今の値）
+    const dbg = window.__aura = { place: placer };       // 確かめる用（手の判定の今の値・置き場所の記録）
 
     const rayOf = (src, frame) => {
       let pose = null; try { pose = frame && frame.getPose(src.targetRaySpace, renderer.xr.getReferenceSpace()); } catch {}
@@ -246,11 +234,13 @@ async function main() {
         }
       }
     });
-    session.addEventListener("squeeze", () => { recenter = true; });
+    // 握る：コントローラーのときだけ「ここを正面」（手の追跡の握りは、マイクを持つだけでも出るので使わない）
+    session.addEventListener("squeeze", e => { if (e.inputSource && !e.inputSource.hand) placer.requestFront(); });
     session.addEventListener("end", () => {
       xrbg.stop(); document.body.classList.remove("in-xr"); stage.scene.background = null; stage.hideWorld(false);
       stage.root.position.set(0, 0, 0); stage.root.rotation.set(0, 0, 0); stage.root.updateMatrixWorld(true);
-      stage.faceDesk(); stage.setHands([]); stage.setPointers([]); stage.showWrist(false); stage.showSwipe(null);
+      stage.faceDesk(); stage.setHands([]); stage.setPointers([]); stage.showWrist(false); stage.showSwipe(null); stage.setPlaceInfo(null);
+      placer.stop();
       renderer.setAnimationLoop(previewLoop);
     });
 
@@ -260,18 +250,9 @@ async function main() {
       const viewer = frame && frame.getViewerPose(ref);
       if (viewer) {
         m.fromArray(viewer.transform.matrix);
-        if (!recenter) keepOnJump(m, performance.now()); else { prevHead.copy(m); prevHeadAt = performance.now(); }
         m.decompose(head, headQ, s);
-        if (recenter) {
-          // 立っている場所が原点、顔の向き（客席）が +z
-          const fwd = V().set(0, 0, -1).applyQuaternion(headQ);
-          const yaw = Math.atan2(-fwd.x, -fwd.z);
-          stage.root.position.set(head.x, rootY(), head.z);
-          stage.root.rotation.set(0, yaw + Math.PI, 0);
-          stage.root.updateMatrixWorld(true);
-          stage.faceDesk();
-          recenter = false;
-        }
+        if (placer.frame(frame, ref, m, performance.now())) applyPlace();
+        stage.setPlaceInfo(placer.info(head.y), head, headQ);
         inv.copy(stage.space.matrixWorld).invert();   // 投影と同じ舞台の座標（Mac に送る・指した文字を光らせる）
         const t = performance.now();
         const pushers = [], rays = [], hands = [];
@@ -347,6 +328,7 @@ async function main() {
           else if (hit === "timer") toggleTimer();
           else if (hit === "bg") xrbg.toggle(performance.now());
           else if (hit === "hfix") fixHeight();
+          else if (hit === "front") placer.requestFront();
           else if (hit === "up") nudgeY(0.05);
           else if (hit === "down") nudgeY(-0.05);
           else if (hit === "hole") hole.toggle(xrbg, performance.now());
@@ -381,7 +363,10 @@ async function main() {
             if (pts.length) hands[src.handedness === "left" ? 0 : 1] = pts;
           }
           const r6 = rays.map(({ o, d }) => [...o.toArray(), ...d.toArray()].map(n => +n.toFixed(3)));
-          bus.remote({ type: "pose", p: hp.toArray().map(n => +n.toFixed(3)), q: hq.toArray().map(n => +n.toFixed(4)), hands, rays: r6, sw: swOut, g: stage.camGeo || null, sx: stage.spotX, v: window.__V || undefined });   // g・sx：Mac で会場の位置合わせをするのに使う
+          // 12/17：指した点は、当たった要素（組・要素の番号）とその中の場所、舞台の座標の点で送る。Mac は自分で当て直さず、同じ物の同じ場所を光らせる
+          const ph = rays.length ? (stage.world.rayHits || []).filter(h => h.hit && h.ci != null).map(h => [h.ci, h.ii, +h.u.toFixed(3), +h.v.toFixed(3), ...h.p.toArray().map(n => +n.toFixed(3))]) : [];
+          const pi = placer.info(head.y), fl = { s: pi.src, e: pi.eyeH == null ? null : +pi.eyeH.toFixed(2), a: pi.fixed ? 1 : 0, adj: placer.adj || 0 };
+          bus.remote({ type: "pose", p: hp.toArray().map(n => +n.toFixed(3)), q: hq.toArray().map(n => +n.toFixed(4)), hands, rays: r6, ph, fl, sw: swOut, g: stage.camGeo || null, sx: stage.spotX, v: window.__V || undefined });   // g・sx：Mac で会場の位置合わせをするのに使う
         }
       }
       stage.tick(now); xrbg.tick(performance.now(), head);

@@ -207,8 +207,20 @@ function handsToStage(m) {
   for (const a of m.hands || []) if (a && a.length >= 12) { pts.push(new THREE.Vector3(a[6], a[7], a[8]).applyMatrix4(F)); pts.push(new THREE.Vector3((a[0] + a[9]) / 2, (a[1] + a[10]) / 2, (a[2] + a[11]) / 2).applyMatrix4(F)); }
   stage.world.pushers = pts.map(p => ({ p, r: 0.28 }));
   // Aura で手を上げて指している向き：指した文字が光る
-  stage.world.pointers = (m.rays || []).filter(r => Array.isArray(r) && r.length === 6 && r.every(Number.isFinite))
-    .map(r => ({ o: new THREE.Vector3(r[0], r[1], r[2]).applyMatrix4(F), d: new THREE.Vector3(r[3], r[4], r[5]).applyMatrix3(auraFix.R).normalize() }));
+  // 12/17（12/15 振り返り会「指差しの位置が AURA と Mac の画面でずれる」）：新しい Aura は、当たった要素とその中の場所（ph）を送ってくる。
+  // Mac ではレイを当て直さず（カメラ合わせの F も掛けず）、同じ物の同じ場所を光らせ、その点を投影のカメラから描く。古い Aura（ph なし）は前のまま
+  if (Array.isArray(m.ph)) {
+    stage.world.pointHits = m.ph.filter(a => Array.isArray(a) && a.length === 7 && a.every(Number.isFinite))
+      .map(a => ({ ci: a[0], ii: a[1], u: a[2], v: a[3], p: new THREE.Vector3(a[4], a[5], a[6]) }));
+    stage.world.pointers = [];
+    // 光らせた要素を Aura へ返す（Aura の指した点が緑になる＝Mac にも届いて同じ文字が光っている）。前のコマで光らせたもの
+    const lit = (stage.world.rayHits || []).filter(h => h.hit && h.ci != null).map(h => [h.ci, h.ii]);
+    if (lit.length && performance.now() - (handsToStage.ack || 0) > 200) { handsToStage.ack = performance.now(); bus.local({ type: "ptack", h: lit }); }
+  } else {
+    stage.world.pointHits = null;
+    stage.world.pointers = (m.rays || []).filter(r => Array.isArray(r) && r.length === 6 && r.every(Number.isFinite))
+      .map(r => ({ o: new THREE.Vector3(r[0], r[1], r[2]).applyMatrix4(F), d: new THREE.Vector3(r[3], r[4], r[5]).applyMatrix3(auraFix.R).normalize() }));
+  }
   recorder.hands(pts, m.rays, m.sw);
   // 払っている手元のキラキラ（Aura で払う操作を、客席にも見せる）
   if (Array.isArray(m.sw) && m.sw.length === 4 && m.sw.every(Number.isFinite) && stage.world && stage.world.sparkle) {
@@ -216,7 +228,7 @@ function handsToStage(m) {
     // 15回/秒しか届かないので、毎フレーム分をまとめて出す
     for (let i = 0; i < 4; i++) stage.world.sparkle(sp, m.sw[3]);
   }
-  clearTimeout(handsToStage.t); handsToStage.t = setTimeout(() => { if (stage.world) { stage.world.pushers = []; stage.world.pointers = []; } }, 500);
+  clearTimeout(handsToStage.t); handsToStage.t = setTimeout(() => { if (stage.world) { stage.world.pushers = []; stage.world.pointers = []; stage.world.pointHits = null; } }, 500);
 }
 
 // ---- Aura ミラー（Auraの人が見ている空間を、頭の位置から映す）
