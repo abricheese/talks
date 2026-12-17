@@ -32,15 +32,15 @@ export function buildCmC(w, A, { O, camAt }) {
   const g = w.place(O.x, O.y, O.z, 0, { r: 200, only: ids });
   const W = (x, y, z) => new V3(O.x + x, O.y + y, O.z + z);   // 区画の座標→世界
 
-  // ================= 69 部屋（内側の面：x -4.5〜13、z -7〜9、天井 3.6）。p69 は区画の原点。カメラは +z 側から -z を向く
-  const RX0 = -4.5, RX1 = 13.0, RZ0 = -7.0, RZ1 = 9.0, H = 3.6, T = 0.25, CX = (RX0 + RX1) / 2, CZ = (RZ0 + RZ1) / 2, DX = RX1 - RX0, DZ = RZ1 - RZ0;
+  // ================= 69 部屋（内側の面：x -4.5〜13、z -7〜12、天井 4.2。カメラのうしろは 6m あけてある：B のポスターからの入り方で引いても壁の外に出ない）。p69 は区画の原点。カメラは +z 側から -z を向く
+  const RX0 = -4.5, RX1 = 13.0, RZ0 = -7.0, RZ1 = 12.0, H = 4.2, T = 0.25, CX = (RX0 + RX1) / 2, CZ = (RZ0 + RZ1) / 2, DX = RX1 - RX0, DZ = RZ1 - RZ0;
   const wall = M("#f6f3ee", { rough: 0.95, e: 0.22 }), wood = M("#d9bc94", { rough: 0.7 }), ceil = M("#f1efea", { basic: true });
   box(g, DX + 2 * T - 0.04, 0.3, DZ + 2 * T - 0.04, wood, CX, -0.3, CZ).castShadow = false;                                   // 床（上面 y=0）
   nc(box(g, DX + 2 * T - 0.04, 0.3, DZ + 2 * T - 0.04, ceil, CX, H, CZ));                                                      // 天井（下面 y=H）
   nc(box(g, T, H + 0.1, DZ + 2 * T, wall, RX0 - T / 2, -0.05, CZ)); nc(box(g, T, H + 0.1, DZ + 2 * T, wall, RX1 + T / 2, -0.05, CZ));   // 左右の壁
   nc(box(g, DX, H + 0.1, T, wall, CX, -0.05, RZ1 + T / 2));                                                      // 手前の壁（カメラのうしろ）
   // 奥の壁：同じ形の縦長の窓が5つ。どれもすりガラス。3つ目（x=4.0）の窓が外への出口（ほかと同じ形・同じ大きさ）
-  const WX = [-1.6, 1.2, 4.0, 6.8, 9.6], WW = 1.4, WS = 0.75, WT = 3.0, ZW = RZ0 - T / 2, EXIT = 2;
+  const WX = [-1.6, 1.2, 4.0, 6.8, 9.6], WW = 1.4, WS = 0.75, WT = 3.9, ZW = RZ0 - T / 2, EXIT = 2;
   nc(box(g, DX, WS + 0.05, T, wall, CX, -0.05, ZW)); nc(box(g, DX, H + 0.05 - WT, T, wall, CX, WT, ZW));
   { const ed = [RX0, ...WX.flatMap(x => [x - WW / 2, x + WW / 2]), RX1]; for (let i = 0; i < ed.length; i += 2) nc(box(g, ed[i + 1] - ed[i], WT - WS, T, wall, (ed[i] + ed[i + 1]) / 2, WS, ZW)); }
   const FR = M("#e6e2da", { rough: 0.6 }), GL = M("#f6f8f7", { e: 0.95, rough: 0.3 }), f = 0.06, SH = WT - WS - 2 * f, SW = (WW - 2 * f) / 2;
@@ -76,7 +76,7 @@ export function buildCmC(w, A, { O, camAt }) {
   };
   slide(6.2, -2.8, -0.3, "#58b7e8", 0); slide(8.4, -4.1, -0.3, "#ff8a5c", 1); slide(10.6, -5.4, -0.3, "#9b7fd6", 2);   // 目の道（x 3.3〜4.7→窓 4.0）から 0.8m 以上はなす
   { const p = grp(g, 12.2, 0, 7.6); cyl(p, 0.22, 0.17, 0.42, "#e8e2d6", 0, 0, 0, 16); ico(p, 0.42, M("#6a9a5a", { flat: true }), 0, 0.85, 0, 1); }   // 右の手前の隅の鉢植え
-  A(69, W(0, 0, 0), 0, "cmRoom", { hz: -4, port: { ox: -5.0, oy: -0.5 } });
+  A(69, W(0, 0, 0), 0, "cmRoom", { hz: -4, port: { ox: -5.0, oy: -1.7 } });   // 縦の画面：いつもどおり世界を 1.7m 下げる（目は 3.42m。窓の上の縁 3.9m より下を通る）
 
   // ================= 70 外：窓を出た先の広場と、会場の入口・看板。p70 は、窓の z が目の道の真ん中になる所（69 の目 z=6、70 の目 z=2*ZW-6）
   const P70Z = 2 * ZW - 6 - 6;
@@ -103,8 +103,8 @@ export function buildCmC(w, A, { O, camAt }) {
   for (const [x, z] of [[-8, -30], [-10, -36], [-6, -40], [20, -32], [22, -38], [-12, -24]]) tree(g, x, z, 2.2, "#5f8a4e");
   for (const [x, z] of [[-5, -34], [17, -34]]) { box(g, 4.0, 0.5, 1.2, "#9a9184", x, 0, z); nc(box(g, 3.8, 0.12, 1.0, M("#6f8f55", { flat: true }), x, 0.5, z)); }
   for (const [x, z] of [[-2.5, -28], [18.5, -28]]) { cyl(g, 0.06, 0.08, 3.6, "#3a3d44", x, 0, z, 8); nc(sph(g, 0.2, M("#ffe2b0", { e: 1.3 }), x, 3.75, z)); }
-  { const r = rng(70); for (let i = 0; i < 16; i++) { const h = 6 + r() * 10; nc(box(g, 5.5, h, 5, M("#cdc8cc", { rough: 1 }), -45 + i * 6.5, 0, -64 - r() * 4)); } }   // 遠くの町の影
-  A(70, W(0, 0, P70Z), 0, "cmGate", { hz: -4, port: { ox: -5.0, oy: -0.5 } });
+  { const r = rng(70); for (let i = 0; i < 16; i++) { const h = 6 + r() * 10; nc(box(g, 5.5, h, 5, M("#cbd0dc", { basic: true }), -45 + i * 6.5, 0, -64 - r() * 4)); } }   // 遠くの町の影
+  A(70, W(0, 0, P70Z), 0, "cmGate", { hz: -4, port: { ox: -5.0, oy: -1.7 } });
 
   // ================= 69→70：窓から外へ。戸は遷移の始めに外へ開き、戻るときは同じ動きの逆で閉じる
   const Y = new V3(0, 1, 0);
