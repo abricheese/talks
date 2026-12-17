@@ -24,6 +24,11 @@ window.DECK = {
   "XREAL AURA"
  ],
  "keepWords": [
+  "中身3割、",
+  "3D空間7割！",
+  "枠が足りず",
+  "Maxプランに変更",
+  "スライドの作り方",
   "Claude Duet",
   "XREAL AURA",
   "XR Kaigi 2026",
