@@ -63,7 +63,26 @@ function renderFeat() {
 
 function chip(id, state, text) { const c = $("#st-" + id); c.dataset.state = state; c.textContent = text; }
 
+// 12/17：Aura の床の決め方・床から目までの高さと、指差しが投影まで届いているか（本番前の確認用。チェックリストではなく、いつも見える札）
+let auraFl = null, auraFlAt = 0, pointAt = 0, ptackAt = 0;
+function notePose(m) {
+  if (m.fl && typeof m.fl === "object") { auraFl = m.fl; auraFlAt = performance.now(); }
+  if (Array.isArray(m.ph) && m.ph.length) pointAt = performance.now();
+}
+const FL_LABEL = { floor: "AURAの床", hit: "床を測った", plane: "床を測った", head: "目の高さから", anchor: "前回の場所" };
+function placeChips() {
+  const near = id => { let c = $("#st-" + id); if (!c) { const a = $("#st-aura"); if (!a) return null; c = document.createElement("span"); c.id = "st-" + id; a.after(c); } return c; };
+  if (!near("afloor") || !near("point")) return;
+  const now = performance.now(), fresh = now - auraFlAt < 3000, f = auraFl || {};
+  const eyeBad = fresh && f.e != null && (f.e < 1.0 || f.e > 1.9);
+  chip("afloor", !fresh ? "off" : eyeBad ? "bad" : f.s === "head" ? "off" : "ok",
+    !fresh ? "Auraの床：まだ届いていません" : `Auraの床：${FL_LABEL[f.s] || "?"}${f.adj ? `（手で${f.adj > 0 ? "+" : ""}${Math.round(f.adj * 100)}cm）` : ""}・目 ${f.e == null ? "?" : f.e.toFixed(2)}m${f.a ? "・固定" : ""}`);
+  const lit = now - ptackAt < 1500, sent = now - pointAt < 1500;
+  chip("point", lit ? "ok" : sent ? "bad" : "off", lit ? "指差し：投影で同じ文字が光っています" : sent ? "指差し：Auraから届いていますが、投影で光っていません" : "指差し：Auraで文字を指すと、ここに出ます");
+}
+
 function renderStatus() {
+  placeChips();
   const fresh = performance.now() - projSeen < 7000;
   const h = projHealth || {};
   chip("proj", fresh ? "ok" : "off", fresh ? (h.fs ? "投影：全画面" : "投影：開いています") : "投影：まだ開いていません");
@@ -197,7 +216,8 @@ async function main() {
       else if (m.type === "feat-changed") { Object.assign(feat, m.feat); sendFeat(); }
       else if (m.type === "camcal-cmd" && via !== "local") bus.local({ type: "camcal" });   // Aura の手首の「合わせ」
       else if (m.type === "camcal-done" && via === "local" && m.g) setCamGeo(m.g, m.err);
-      else if ((m.type === "pose" || m.type === "spark") && (via === "link" || via === "lan")) { if (m.v) { auraV = m.v; auraVAt = performance.now(); } bus.local(m); }   // Aura の頭と手を投影へ（ミラー表示）
+      else if ((m.type === "pose" || m.type === "spark") && (via === "link" || via === "lan")) { if (m.v) { auraV = m.v; auraVAt = performance.now(); } if (m.type === "pose") notePose(m); bus.local(m); }   // Aura の頭と手を投影へ（ミラー表示）
+      else if (m.type === "ptack" && via === "local") { ptackAt = performance.now(); bus.remote(m); }   // 投影で、Aura が指したのと同じ文字が光った → Aura へ（指した点が緑になる）
       else if (m.type === "frame" && via === "local") showFrame(m.d);
       else if (m.type === "timer-cmd" && via !== "local") {
         // Aura の左手首から。start/stop は「その状態にする」（2回届いても同じ）。toggle は古い Aura 用

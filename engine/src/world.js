@@ -1063,26 +1063,47 @@ export class World {
     S.g.setDrawRange(0, S.list.length);
     S.g.attributes.position.needsUpdate = true; S.g.attributes.color.needsUpdate = true;
   }
+  /** 要素の外形（自分の座標で）。光の縁取りは外す。一度測ったら覚える */
+  itemBox(it) {
+    if (it.box) return it.box;
+    const o = it.obj, b = new THREE.Box3(), keep = o.matrix.clone(), hv = it.halo ? it.halo.visible : null;
+    if (it.halo) it.halo.visible = false;
+    o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
+    o.traverseVisible(m => { if (m.isMesh && m.geometry) { m.geometry.computeBoundingBox && !m.geometry.boundingBox && m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); b.union(bb); } });
+    keep.decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true);
+    if (it.halo) it.halo.visible = hv;
+    it.box = b.isEmpty() ? { c: it.center.clone(), hx: Math.abs(it.center.x), hy: Math.abs(it.center.y) } : { c: b.getCenter(new THREE.Vector3()), hx: (b.max.x - b.min.x) / 2, hy: (b.max.y - b.min.y) / 2 };
+    return it.box;
+  }
   /** 手から出るレイ（舞台の座標）が当たる要素を探す。レイごとに一番手前の1つ。当たった点も覚えて線を描く */
   pickPointed(now) {
     const picks = new Set(), rays = this.pointers || [];
     this.rayHits = [];
     const mid = new THREE.Vector3(), hit = new THREE.Vector3();
+    // 12/17：Aura が当てた要素（組の番号・要素の番号・その中のどこか）をそのまま受け取ったとき（投影）。
+    // レイを自分のカメラの空間で当て直すと、Aura と Mac の置き方の小さな違いで別の文字が光るので、同じ物の同じ場所を光らせる
+    if (Array.isArray(this.pointHits)) {
+      for (const h of this.pointHits) {
+        const cl = this.clusters[h.ci], it = cl && cl.items[h.ii];
+        const ok = it && it.pushable && it.state === "idle" && it.obj.visible && this.itemBox(it);
+        if (ok) {
+          const sc = it.homeScale;
+          mid.copy(it.box.c).multiplyScalar(sc).add(it.home);
+          const at = new THREE.Vector3(mid.x + h.u * (it.box.hx * sc + 0.03), mid.y + h.v * (it.box.hy * sc + 0.03), mid.z);
+          picks.add(it); if (!this.lastPicks || !this.lastPicks.has(it)) it.hopT0 = now;
+          this.rayHits.push({ at, hit: true, ci: h.ci, ii: h.ii });
+        } else if (h.p) this.rayHits.push({ at: h.p, hit: true });   // 要素がまだ見つからない（形を測る前など）：Aura の点にそのまま
+      }
+      this.lastPicks = picks;
+      return picks;
+    }
     for (const p of rays) {
-      let best = null, bestT = Infinity;
-      for (const cl of this.clusters) for (const it of cl.items) {
+      let best = null, bestT = Infinity, bestCi = -1, bestIi = -1;
+      for (let ci = 0; ci < this.clusters.length; ci++) for (let ii = 0; ii < this.clusters[ci].items.length; ii++) {
+        const it = this.clusters[ci].items[ii];
         if (!it.pushable || it.state !== "idle" || !it.obj.visible) continue;
-        if (!it.box) {
-          // 要素の外形（自分の座標で）。光の縁取りは外す
-          const o = it.obj, b = new THREE.Box3(), keep = o.matrix.clone(), hv = it.halo ? it.halo.visible : null;
-          if (it.halo) it.halo.visible = false;
-          o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrixWorld(true);
-          const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
-          o.traverseVisible(m => { if (m.isMesh && m.geometry) { m.geometry.computeBoundingBox && !m.geometry.boundingBox && m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); b.union(bb); } });
-          keep.decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true);
-          if (it.halo) it.halo.visible = hv;
-          it.box = b.isEmpty() ? { c: it.center.clone(), hx: Math.abs(it.center.x), hy: Math.abs(it.center.y) } : { c: b.getCenter(new THREE.Vector3()), hx: (b.max.x - b.min.x) / 2, hy: (b.max.y - b.min.y) / 2 };
-        }
+        this.itemBox(it);
         const sc = it.homeScale;
         mid.copy(it.box.c).multiplyScalar(sc).add(it.home);
         const hx = it.box.hx * sc + 0.03, hy = it.box.hy * sc + 0.03;
@@ -1090,10 +1111,16 @@ export class World {
         const tz = (mid.z - p.o.z) / p.d.z;
         if (tz < 0.15 || tz > 12) continue;
         hit.copy(p.o).addScaledVector(p.d, tz);
-        if (Math.abs(hit.x - mid.x) <= hx && Math.abs(hit.y - mid.y) <= hy && tz < bestT) { bestT = tz; best = it; }
+        if (Math.abs(hit.x - mid.x) <= hx && Math.abs(hit.y - mid.y) <= hy && tz < bestT) { bestT = tz; best = it; bestCi = ci; bestIi = ii; }
       }
       if (best) { picks.add(best); if (!this.lastPicks || !this.lastPicks.has(best)) best.hopT0 = now; }
-      this.rayHits.push({ o: p.o, d: p.d, len: best ? bestT : 2.2, hit: Boolean(best) });
+      const e = { o: p.o, d: p.d, len: best ? bestT : 2.2, hit: Boolean(best) };
+      if (best) {   // 当たった要素と、その中の場所（-1..1）。Mac へ送る（pointHits）
+        const sc = best.homeScale; mid.copy(best.box.c).multiplyScalar(sc).add(best.home);
+        hit.copy(p.o).addScaledVector(p.d, bestT);
+        e.ci = bestCi; e.ii = bestIi; e.u = (hit.x - mid.x) / (best.box.hx * sc + 0.03); e.v = (hit.y - mid.y) / (best.box.hy * sc + 0.03); e.p = hit.clone();
+      }
+      this.rayHits.push(e);
     }
     this.lastPicks = picks;
     return picks;
@@ -1117,7 +1144,8 @@ export class World {
       const h = hits[i];
       r.line.visible = r.dot.visible = Boolean(h);
       if (!h) return;
-      if (!this.rayLine) r.line.visible = false;
+      if (!this.rayLine || h.at) r.line.visible = false;
+      if (h.at) { r.dot.visible = true; r.dot.position.copy(h.at); r.dot.position.z += 0.02; r.dot.scale.setScalar(this.rayLine ? 0.03 : 0.045); r.dot.rotation.set(0, 0, 0); return; }
       const w = 0.006;
       r.line.position.copy(h.o); r.line.scale.set(w, w, h.len);
       r.line.lookAt(end.copy(h.o).add(h.d).applyMatrix4(this.root.matrixWorld));

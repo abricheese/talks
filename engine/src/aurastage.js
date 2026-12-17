@@ -155,6 +155,58 @@ export class AuraStage {
     this.handGroup = new THREE.Group(); this.space.add(this.handGroup);   // ミラー表示用の手の点
     this.buildWrist();
     this.buildSwipe();
+    this.buildFloorMark();
+    this.placeInfo = null; this.ack = new Map();
+  }
+  // ---- 12/17 足もとの印：舞台の床（高さ 0）の、立ち位置の小さな輪と、床の決め方・床から目までの高さ。
+  // 本物の床から浮いていたり沈んでいたら、置き場所の高さがずれている（チェックリストを見なくても、下を見れば分かる）。
+  // 話している間（残り時間が動いている間）は出さない。置き直した直後の 5 秒だけは出す
+  buildFloorMark() {
+    const g = new THREE.Group(); g.visible = false; g.name = "floor-mark";
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.162, 48), new THREE.MeshBasicMaterial({ color: COLORS.teal, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.004; ring.renderOrder = 19; g.add(ring);
+    const t = tag(0.26, 0.05, (ctx, W, H, text, warn) => {
+      ctx.fillStyle = warn ? COLORS.warm : "rgba(127,227,196,.9)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      let px = H * 0.62; ctx.font = `800 ${px}px ${FONT}`;
+      while (ctx.measureText(text).width > W * 0.96 && px > H * 0.3) { px -= 2; ctx.font = `800 ${px}px ${FONT}`; }
+      ctx.fillText(text, W / 2, H / 2);
+    });
+    t.mesh.material.depthTest = true; t.mesh.material.opacity = 0.8; t.mesh.renderOrder = 19;
+    const flat = new THREE.Group(); flat.rotation.y = Math.PI; flat.position.set(0, 0.005, 0.27);   // 客席側に寝かせて、登壇者から読める向き
+    t.mesh.rotation.x = -Math.PI / 2; flat.add(t.mesh); g.add(flat);
+    this.root.add(g);
+    this.floorMark = { g, t, key: "" };
+  }
+  /** 置き場所の様子（auraplace.js の info）。null で消す */
+  setPlaceInfo(info) {
+    this.placeInfo = info;
+    const fm = this.floorMark; if (!fm) return;
+    if (!info) { fm.g.visible = false; return; }
+    const recent = performance.now() - (info.changedAt || 0) < 5000;
+    fm.g.visible = !this.timer.startedAt || recent || Boolean(info.front);
+    const text = this.placeLine();
+    const warn = info.eyeH != null && (info.eyeH < 1.0 || info.eyeH > 1.9);
+    const key = text + warn;
+    const t = performance.now();
+    if (key !== fm.key && (t - (fm.at || 0) > 300 || info.front)) { fm.key = key; fm.at = t; fm.t.redraw(text, warn); this.panels.notes.redraw(); }
+  }
+  /** 足もとと台本の板に出す 1 行：床の決め方と、床から目までの高さ */
+  placeLine() {
+    const i = this.placeInfo; if (!i) return "";
+    if (i.front) return `客席を向いてください ${i.front}`;
+    return `床：${i.label}${i.measuring ? "（測っています）" : ""}　目 ${i.eyeH == null ? "?" : (Math.round(i.eyeH * 50) / 50).toFixed(2)}m`;   // 2cm きざみ（頭の小さな動きで書き直さない）
+  }
+  /** Mac の投影で光った要素（[組, 要素] の並び）。Aura の指した点の色を変える（届いている印） */
+  setPointAck(h) { const t = performance.now(); for (const a of h) if (Array.isArray(a) && a.length === 2) this.ack.set(a[0] + "," + a[1], t); }
+  /** 指した点：Mac で同じ文字が光っていれば緑、まだなら白 */
+  tickAck(now) {
+    const hits = this.world.rayHits || [], rays = this.world.rays || [];
+    rays.forEach((r, i) => {
+      const h = hits[i]; if (!h || !h.hit || !r.dot.material) return;
+      const t = h.ci != null ? this.ack.get(h.ci + "," + h.ii) : null, ok = t != null && now - t < 900;
+      r.dot.material.color.set(ok ? COLORS.teal : "#ffffff");
+      if (ok) r.dot.scale.setScalar(0.04);
+    });
   }
   /** 立ち位置の左右（Mac の合成で姿を置いている x）。そこに本人が立つように空間をずらす */
   /** 背景の世界（sets.js の holder）を手前へ寄せる／戻す。pz（舞台の奥行き）を中心に、奥行きは sz、大きさは s に */
@@ -271,7 +323,8 @@ export class AuraStage {
       // 12/10 本人「ボタンの右側が押しやすいと話したのに、よく使うボタンのさらに右側に配置したのが良くない」：本番中に押すもの（移動・ミラー・QR・背景、計る・X）がいちばん右と、そのとなり。
       // 位置や透過の直し（始まる前に合わせるもの）は、いちばん左の列へ。高さ＝今の頭の高さに舞台を合わせ直す、↑↓＝5cm ずつ、前透過＝正面（客席）だけ現実が見える窓
       btn("hole-set", -2 * P, 2 * P, () => (this.holeSetup ? "点" + (this.holePts || 0) + " 完了" : "窓設定")),   // 透過する範囲を自分で決める：押してから、窓の角にしたい場所を右手か左手でつまんでいく（3点以上）。もう一度押すと完了
-      btn("hfix", -2 * P, P, () => "高さ"),
+      btn("hfix", -2 * P, P, () => "床合わせ"),   // 12/17：立った状態で押す。今の頭（目 1.62m）と、測れたら現実の床で高さを決め直す
+      btn("front", -P, 2 * P, () => (this.placeInfo && this.placeInfo.front ? "客席へ " + this.placeInfo.front : "ここを正面")),   // 12/17：押して 2 秒後（手首から目を離して客席を向いたところ）の場所と向きに舞台を置き直す
       btn("up", -2 * P, 0, () => "↑"),
       btn("down", -2 * P, -P, () => "↓"),
       btn("hole", -2 * P, -2 * P, () => (this.holeOn ? "前透過中" : "前透過")),
@@ -308,8 +361,9 @@ export class AuraStage {
       const on = b.name === "move" ? this.moveMode : b.name === "timer" ? Boolean(this.timer.startedAt)
         : b.name === "mirror" ? f.mirror : b.name === "cam" ? f.cam : b.name === "feed" ? f.feed !== "off" : b.name === "qr" ? f.qr : b.name === "bg" ? Boolean(this.bgOn) : b.name === "hole" ? Boolean(this.holeOn) : b.name === "hole-set" ? Boolean(this.holeSetup) : false;
       const flash = now < b.flashUntil;
-      const key = on + "|" + flash + (b.name === "hole-set" ? "|" + this.holeSetup + this.holePts : "");
-      if (key !== b.key) { b.key = key; b.redraw(on, flash); }
+      const fr = b.name === "front" && this.placeInfo ? this.placeInfo.front : 0;
+      const key = (on || Boolean(fr)) + "|" + flash + (b.name === "hole-set" ? "|" + this.holeSetup + this.holePts : "") + (b.name === "front" ? "|" + fr : "");
+      if (key !== b.key) { b.key = key; b.redraw(on || Boolean(fr), flash); }
     }
   }
 
@@ -366,6 +420,9 @@ export class AuraStage {
     const t = timerText(this.timer);
     ctx.textBaseline = "top";
     ctx.font = `800 32px ${FONT}`; ctx.fillStyle = COLORS.warm; ctx.fillText(`${this.k + 1} / ${N}`, 36, 34);
+    // 12/17：床の決め方と床から目までの高さ（ずれていたら、ここで気づける）
+    const pl = this.placeLine && this.placeLine();
+    if (pl) { const pi = this.placeInfo, bad = pi.eyeH != null && (pi.eyeH < 1.0 || pi.eyeH > 1.9); ctx.font = `600 22px ${FONT}`; ctx.fillStyle = bad || pi.front ? COLORS.warm : "#9db3b8"; ctx.fillText(pl, 36, 72); }
     // 残り時間（右上）
     ctx.textAlign = "right";
     ctx.font = `900 62px ${FONT}`; ctx.fillStyle = t.over ? COLORS.coral : t.ratio > 0.85 ? COLORS.warm : "#eef7f5";
@@ -459,13 +516,14 @@ export class AuraStage {
     const ws = this.world.sets; if (ws) { ws.setFloor(true); this.squash(false); }
     const hv = ws && ws.holder ? ws.holder.visible : true; if (ws && ws.holder) ws.holder.visible = !this.blanked;   // MR では背景の世界を空間に描かない（hideWorld）。スクリーンの板の中には描く
     const wv = this.wrist.visible, sv = this.swipe.mesh.visible;
+    const fmv = this.floorMark && this.floorMark.g.visible; if (this.floorMark) this.floorMark.g.visible = false;
     this.desk.visible = false; this.handGroup.visible = false; this.wrist.visible = false; this.swipe.mesh.visible = false;
     const old = renderer.getRenderTarget();
     try { renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, c); }
     catch (e) { console.warn("スクリーンの板の描画", e); }
     finally { renderer.setRenderTarget(old); }
     if (ws && ws.holder) ws.holder.visible = hv;
-    this.desk.visible = true; this.handGroup.visible = true; this.wrist.visible = wv; this.swipe.mesh.visible = sv;
+    this.desk.visible = true; this.handGroup.visible = true; this.wrist.visible = wv; this.swipe.mesh.visible = sv; if (this.floorMark) this.floorMark.g.visible = fmv;
     if (ff) ff.visible = false;
     if (ws) { ws.setFloor(false); this.squash(true); }
     this.scene.background = bg;
@@ -475,6 +533,7 @@ export class AuraStage {
     if (tt !== this.lastTimer) { this.lastTimer = tt; this.panels.notes.redraw(); }
     this.tickWrist(now);
     this.world.tick(now);
+    if (this.ack && this.ack.size) this.tickAck(performance.now());
     // ページ集が「このページは前の版の背景を出さない」と決めているページ（content.js の auraBlank。内容と関係のない背景を出さない）
     const bl = deck && deck.auraBlank; if (bl) { const ws = this.world.sets, b = bl.includes(this.world.k); if (ws && ws.holder) { if (b) ws.holder.visible = false; else if (this.blanked) ws.holder.visible = !this.worldHidden; } this.blanked = b; }
     this.tickPlaces(now);
