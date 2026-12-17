@@ -23,8 +23,9 @@ function domeMat() {
     vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform float star; varying vec3 vP;
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      // 12/17：星はセルいっぱいの四角ではなく、セルの中の小さな丸い点にする
       void main(){ vec3 d = normalize(vP); float g = pow(clamp(abs(d.y) * 1.25, 0.0, 1.0), 0.6); vec3 c = mix(hor, top, g);
-        if (star > 0.0) { vec3 q = floor(d * 110.0); float s = step(0.9965, h(q)) * (0.4 + 0.6 * h(q + 7.0)); c += vec3(s) * star * smoothstep(0.02, 0.3, abs(d.y) + 0.12); }
+        if (star > 0.0) { vec3 gd = d * 110.0; vec3 q = floor(gd); vec3 o = (vec3(h(q + 3.0), h(q + 5.0), h(q + 9.0)) - 0.5) * 0.4; float s = step(0.9965, h(q)) * (0.4 + 0.6 * h(q + 7.0)) * smoothstep(0.2, 0.06, length(fract(gd) - 0.5 - o)); c += vec3(s) * star * smoothstep(0.02, 0.3, abs(d.y) + 0.12); }
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -252,7 +253,7 @@ export class OneWorld {
       const ua = tr.sp.uiArr;   // FX の uiArr：[始まり, 長さ]。行き先の文字が濃くなる時期をその遷移だけ遅らせる（窓・開口の奥に小さく浮いて見えないように）。無ければこれまでどおり
       let a = idx <= tr.kF ? 1 : ua ? smooth((q - ua[0]) / ua[1]) : smooth((q - 0.12) / 0.4);
       // 12/14 振り返り会：カメラが文字と写真の板の位置まで進む（くぐる）ときだけ、板の手前で薄くする（大きく迫って突き抜けるのを見せない）
-      if (a > 0 && (idx === tr.kF || idx === tr.kT)) { const m = this.uiPose(idx); if (m) { _v.set(0, 1.7, 2.6).applyMatrix4(m); const sc = Math.hypot(m.elements[0], m.elements[1], m.elements[2]); a *= smooth((EYE.z - _v.z - 0.5 * sc) / (1.5 * sc)); } }
+      if (a > 0 && (idx === tr.kF || idx === tr.kT)) { const m = this.uiPose(idx); if (m) { _v.set(0, 1.7, 2.6).applyMatrix4(m); const sc = Math.hypot(m.elements[0], m.elements[1], m.elements[2]); a *= smooth((EYE.z - _v.z - 1.4 * sc) / (1.8 * sc)); /* 12/17：薄くし始めを早める（置いた距離 3.4 から少し進むと薄くなり始め、1.4 で消える） */ } }
       return a;
     }
     if (false) return 1;   // （もとの）12/14 本人「UI は空間上にあって、アニメーションで出現するんじゃなくてずっとそこにある」：薄くして出し入れしない（見えなくなるのは物の裏に隠れたときと、画面の外に出たときだけ）
