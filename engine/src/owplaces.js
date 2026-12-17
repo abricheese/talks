@@ -7,6 +7,7 @@ import { clone as skClone } from "three/addons/utils/SkeletonUtils.js";
 import { V3, PI, TAU, RAD, clamp01, lerp, smooth, inOut, outBack, outCubic, rng, KIT, M, geo, box, cyl, cone, sph, ico, tor, disc, ring, plane, grp, hill, tree, cloud, desk, chair, monitor, nobori, lantern, tent, beam, tube } from "./owkit.js";
 import { TOKYO, CITY } from "./owbuild.js";
 import { buildMonso } from "./owmonso.js";
+import { buildCm } from "./owcm.js";
 
 const bob = (o, t, amp = 0.08, T = 5, ph = 0) => { o.position.y = o.userData.y0 + amp * Math.sin(TAU * t / T + ph); };
 const keepY = o => { o.userData.y0 = o.position.y; return o; };
@@ -473,5 +474,6 @@ export function buildPlaces(w, A) {
   }
   FX["24>24"] = {};
   if (typeof window !== "undefined" && window.DECK && /^(monso|furikaeri1215)$/.test(window.DECK.ns)) buildMonso(w, A);   // もんそ（12/10）だけの場所とつなぎ
+  if (typeof window !== "undefined" && window.DECK && window.DECK.ns === "cm1219") buildCm(w, A);   // 12/19 Claude Meetup LT の場所とつなぎ（owcm.js）
   w.pageOf = id => w.pages.indexOf(id);
 }
