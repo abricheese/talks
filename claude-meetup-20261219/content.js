@@ -1,9 +1,9 @@
 // 2026-12-19 Kagoshima | Claude Meetup LT「Claude Duetで3Dのプレゼンシステムを作ってみた」（約5分）の中身と設定。
 // 表示の仕組みは ../xr-kaigi-20261202/ のもの（各 html の <base>）。このフォルダにあるのは中身だけ。
 // 文言はAIが作らない。正は台本のDoc（https://claude.ai/artifact/S3C3WiS21uy2mx1hMJsFHa、12/17 rev107 の今の本文）。
-// 台本で承認待ちの提案：新しい03（c03）は scenesPending に置き、承認されたら scenes の自己紹介の次へ移す。02・09 の文を削る提案も、承認まで今の本文のまま。
-// 終わりのQRの XR Meetup Kagoshima はリンク先が決まってから足す。ハッシュタグは当日のものが決まるまで空（終わりのページの文言も Doc のまま）。
-// placeIds：場所の番号（ow-cm.js で作る。60 番台）。場所を作るまでは表紙以外は仮。
+// 新しい03（c03）は台本で承認待ちの提案。仮の文として scenes の自己紹介の次に入れてある。採否が決まったら差し替える。
+// 終わりのQRの XR Meetup Kagoshima はリンク先が決まってから足す。ハッシュタグの行（Docでは「感想は #… で」）は当日のハッシュタグが決まるまで画面から外してある。
+// placeIds：場所の番号（engine/src/owcm*.js で作る。60 番台）。
 window.DECK = {
  "title": "Claude Duetで3Dのプレゼンシステムを作ってみた",
  "event": "Kagoshima | Claude Meetup",
@@ -76,9 +76,23 @@ window.DECK = {
     "【中】ノンゲームXRエンジニア（Unreal Engine）＠鹿児島",
     "【小】好き：あぶりチーズサーモン、スマートグラス、XRコンテンツ制作、3Dスキャン、登山"
    ],
-   "photos": [],
+   "photos": [{"src": "img/self-intro-hike.jpg", "ar": 1.778, "keep": [0.04, 0.2, 0.96, 0.95]}, {"src": "img/abricheese-icon.png", "ar": 1, "keep": [0.04, 0.12, 0.98, 0.94]}],
    "talk": [
     "あぶちです。鹿児島でノンゲームのXRエンジニアをしていて、XR Meetup Kagoshimaというコミュニティの共同代表をしています。最近は、スマートグラスとAIで登山を楽しくするのにハマっています。"
+   ]
+  },
+  {
+   "id": "c03",
+   "title": "LTのためにClaudeを始めた",
+   "screen": [
+    "【大】LTのためにClaudeを始めた",
+    "【中】10/31 Claude Meetup：LTで登壇",
+    "【中】11/21 Claude Workshop：枠が足りずMaxプランに変更",
+    "【中】今：Claude Duet中心で使いまくり"
+   ],
+   "photos": [],
+   "talk": [
+    "Claudeを使い始めたのは、10月31日の最初のClaude MeetupでLTがしたかったからです。次の11月21日のClaude Workshopでは、使える枠が足りなくなって、Maxプランに切り替えました。今は、Claude Duetを中心に触りまくっています。Claude Duetは、話題ごとのチャンネルでClaudeに作業を頼めるアプリです。今回は、そのClaude Duetで3Dのプレゼンを作ったので、紹介します！"
    ]
   },
   {
@@ -182,7 +196,6 @@ window.DECK = {
    "title": "ご清聴ありがとうございました",
    "screen": [
     "【大】ご清聴ありがとうございました",
-    "【中】感想は #（要：当日のハッシュタグ） で",
     "【小】あぶち（@abricheese）"
    ],
    "photos": [
@@ -203,24 +216,9 @@ window.DECK = {
    ]
   }
  ],
- "scenesPending": [
-  {
-   "id": "c03",
-   "title": "LTのためにClaudeを始めた",
-   "screen": [
-    "【大】LTのためにClaudeを始めた",
-    "【中】10/31 Claude Meetup：LTで登壇",
-    "【中】11/21 Claude Workshop：枠が足りずMaxプランに変更",
-    "【中】今：Claude Duet中心で使いまくり"
-   ],
-   "photos": [],
-   "talk": [
-    "Claudeを使い始めたのは、10月31日の最初のClaude MeetupでLTがしたかったからです。次の11月21日のClaude Workshopでは、使える枠が足りなくなって、Maxプランに切り替えました。今は、Claude Duetを中心に触りまくっています。Claude Duetは、話題ごとのチャンネルでClaudeに作業を頼めるアプリです。今回は、そのClaude Duetで3Dのプレゼンを作ったので、紹介します！"
-   ]
-  }
- ]
+ "scenesPending": []
 };
 window.DECK.scenesAll = window.DECK.scenes;
-window.DECK.placeIds = [0,61,63,64,65,66,67,68,69,70];      // 61 山道（自己紹介）・62 新03・63 XR Kaigiに似た舞台 … 70 会場の看板
+window.DECK.placeIds = [0,61,62,63,64,65,66,67,68,69,70];      // 61 山道（自己紹介）・62 新03・63 XR Kaigiに似た舞台 … 70 会場の看板
 window.DECK.auraBlank = [];
 window.DECK.noUiWob = true;
