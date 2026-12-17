@@ -88,9 +88,9 @@ window.DECK = {
   },
   {
    "id": "c03",
-   "title": "LTのためにClaudeを始めた",
+   "title": "MeetupきっかけでClaude沼へ",
    "screen": [
-    "【大】LTのためにClaudeを始めた",
+    "【大】MeetupきっかけでClaude沼へ",
     "【中】10/31 Claude Meetup：LTで登壇",
     "【中】11/21 Claude Workshop：枠が足りずMaxプランに変更",
     "【中】今：Claude Duet中心で使いまくり"
