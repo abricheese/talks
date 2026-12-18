@@ -16,7 +16,7 @@ import { SparkRenderer } from "@sparkjsdev/spark";
 import { breakLines } from "./textmesh.js";
 import { scenes, N, FONT, store, timerText, tagText, deck } from "./common.js";
 import { buildMonso } from "./owmonso.js";
-import { buildKiri } from "./owkiri.js";
+import { buildKiri, kiriLights } from "./owkiri.js";
 import { M as kitM, box as kitBox, cyl as kitCyl, tor as kitTor, ico as kitIco } from "./owkit.js";
 
 const EYE = new THREE.Vector3(0, 1.6, 0);
@@ -242,7 +242,11 @@ export class AuraStage {
       (deck.ns === "cm1219x" ? buildKiri : buildMonso)(w, (id, pos, yaw, mood, o) => { const k = (o && o.sig) || 1; states[id] = new THREE.Matrix4().makeRotationY(yaw * Math.PI / 180).scale(new THREE.Vector3(k, k, k)).setPosition(pos.x, pos.y, pos.z).invert(); });
       root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
       // 明かり（この空間が出ているあいだだけ効く。部屋の中の、やわらかい昼の明るさ）
+      if (deck.ns === "cm1219x") {   // 12/19 霧島：外の昼の光。遠くの山（100m 前後）まで描けるよう、見える距離を伸ばす（カメラはこのあとで作られるので、最初の1回だけここで直す）
+        kiriLights(root); idles.push((t, st) => { const c = st && st.camera; if (c && c.far < 260) { c.far = 260; c.updateProjectionMatrix(); } });
+      } else {
       root.add(new THREE.HemisphereLight("#fff8ea", "#b99a78", 1.7)); root.add(new THREE.AmbientLight("#ffffff", 0.35)); { const d = new THREE.DirectionalLight("#ffffff", 1.3); d.position.set(3, 8, 6); root.add(d); root.add(d.target); }
+      }
       this.mroot = root; this.mStates = states; this.mGroups = groups; this.mIdles = idles; this.scene.add(root);
     } catch (e) { console.warn("もんその空間を Aura に置けませんでした", e); this.mroot = null; }
   }
