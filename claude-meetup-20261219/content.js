@@ -225,5 +225,6 @@ window.DECK = {
 };
 window.DECK.scenesAll = window.DECK.scenes;
 window.DECK.placeIds = [0,61,62,63,64,65,66,67,68,69,70];      // 61 山道（自己紹介）・62 新03・63 XR Kaigiに似た舞台 … 70 会場の看板
+window.DECK.pageNumbers = true;   // 12/18 本人：作っている間はページ番号を出す（投影画面で N キーで出し入れ）
 window.DECK.auraBlank = [];
 window.DECK.noUiWob = true;
