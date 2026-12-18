@@ -13,7 +13,7 @@ import { FONT } from "./common.js";
 
 const EYE = new V3(0, 1.72, 6);
 const L = (x, y, z) => new V3(-4 - z, y, 3 + x);   // 浜の局所座標 → 世界
-const N = 630, UC = 0.42;                           // UC：82>83 で砂の幕の裏で世界を入れ替える時点
+const N = 630, UC = 0.42;                           // UC：82>83 で、寄り切った砂の面の裏で世界を入れ替える時点
 const bez2 = (out, a, c, b, q) => { const g = 1 - q; return out.set(g * g * a.x + 2 * g * q * c.x + q * q * b.x, g * g * a.y + 2 * g * q * c.y + q * q * b.y, g * g * a.z + 2 * g * q * c.z + q * q * b.z); };
 
 export function buildCmxB(w, A) {
@@ -140,8 +140,9 @@ export function buildCmxB(w, A) {
   { const pr = [[0.01, 5.55], [0.75, 5.6], [1.25, 6.0], [1.9, 5.5], [3.0, 3.9], [4.6, 2.2], [6.4, 0.95], [8.2, 0.22], [9.3, 0.0]].map(q => new THREE.Vector2(q[0] * 0.056, q[1] * 0.068));
     const ge = new THREE.LatheGeometry(pr, 20), p = ge.attributes.position, rr = rng(77);
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + (rr() - 0.5) * (y > 0.02 && y < 0.36 ? 0.2 : 0.03); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.92); }
+    for (let j = 0; j < pr.length; j++) p.setXYZ(20 * pr.length + j, p.getX(j), p.getY(j), p.getZ(j));   // 回した面の合わせ目（最初と最後の列）を同じ点にそろえる（寄ったときに細いすき間から向こうが見えていた）
     ge.computeVertexNormals();
-    const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: "#c9ad7e", emissive: "#c9ad7e", emissiveIntensity: 0.1, roughness: 1, flatShading: true, toneMapped: false, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; mount.add(m); }
+    const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: "#c9ad7e", emissive: "#c9ad7e", emissiveIntensity: 0.1, roughness: 1, flatShading: true, toneMapped: false, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; mount.add(m); mount.userData.mat = m.material; }
   { // バケツとスコップ（砂で作った物だと分かるように）
     const bk = grp(gShore, MT[0] + 0.78, 0.03, MT[1] + 0.42); const b = cyl(bk, 0.085, 0.065, 0.15, M("#e0523f", { rough: 0.6 }), 0, 0, 0, 14); b.material.side = THREE.DoubleSide; cyl(bk, 0.07, 0.07, 0.01, "#a8997a", 0, 0.125, 0, 14);
     const sv2 = grp(gShore, MT[0] + 0.58, 0.045, MT[1] + 0.62, 0.7); const hd = box(sv2, 0.07, 0.012, 0.11, "#3f8fd0", 0, 0, 0.14); hd.rotation.x = 0.12; const hs = cyl(sv2, 0.011, 0.011, 0.2, "#c9a877", 0, 0, 0, 6); hs.rotation.x = PI / 2; hs.position.set(0, 0.012, 0);
@@ -184,33 +185,44 @@ export function buildCmxB(w, A) {
   w.lods.push(sig => { const k = Math.max(1e-4, smooth((sig - 3) / 5)); for (const o of topLod) o.scale.copy(o.userData.s0).multiplyScalar(k); });
 
   // ---------------------------------------------------------------- 82>83 の砂の幕（舞台に固定）。波の線が右から左へ通り、通った所から本物の世界が見える
+  // 12/19 朝：半透明で重ねるのをやめた。カメラが本当に砂の山へ寄り切り、画面が砂の面だけになった瞬間（UC）に、同じ色の不透明な砂の面に替わる。
+  // その砂の面を、右から来た波の線が洗い流していき、通った所から本物の世界が見える（薄く重ねる時間は無い）
+  const SANDC = new THREE.Color("#b98f5e");   // 寄り切ったときの砂の山の色（灯りに照らされた色。山の面はここへ向かって寄るあいだに揃う）
   const curt = (() => {
-    const c = document.createElement("canvas"); c.width = 512; c.height = 288; const x = c.getContext("2d"), rr = rng(9);
-    x.fillStyle = "#857a66"; x.fillRect(0, 0, 512, 288); x.fillStyle = "#7a705d"; x.beginPath(); x.moveTo(-40, 288); x.lineTo(250, 30); x.lineTo(552, 288); x.closePath(); x.fill();
-    for (let i = 0; i < 2600; i++) { x.fillStyle = rr() < 0.5 ? "rgba(255,240,210,0.10)" : "rgba(40,30,20,0.10)"; x.fillRect(rr() * 512, rr() * 288, 2, 2); }
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, uniforms: { map: { value: tex }, edge: { value: 2 }, op: { value: 0 }, t: { value: 0 } },
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256; const x = c.getContext("2d"), rr = rng(9), im = x.createImageData(256, 256);
+    for (let i = 0; i < 256 * 256; i++) { const g = 128 + Math.floor((rr() - 0.5) * 150); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = g; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0);
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.NoColorSpace;
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, uniforms: { map: { value: tex }, col: { value: SANDC }, edge: { value: 2 }, grain: { value: 0 }, asp: { value: 16 / 9 }, t: { value: 0 } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform sampler2D map; uniform float edge; uniform float op; uniform float t; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D map; uniform vec3 col; uniform float edge; uniform float grain; uniform float asp; uniform float t; varying vec2 vUv;
         void main(){ float e = edge + 0.03 * sin(vUv.y * 7.0 + t * 2.0) + 0.014 * sin(vUv.y * 19.0 - t * 3.0) + (vUv.y - 0.5) * 0.16; float d = e - vUv.x; if (d < 0.0) discard;
-          vec3 c = texture2D(map, vUv).rgb; float wetK = 1.0 - smoothstep(0.03, 0.17, d); c = mix(c, c * 0.62 + vec3(0.03, 0.07, 0.12), wetK); float fo = 1.0 - smoothstep(0.004, 0.035, d); c = mix(c, vec3(0.93, 0.97, 1.0), fo);
-          gl_FragColor = vec4(c, max(op, fo));
+          float g = texture2D(map, vUv * vec2(asp, 1.0) * 2.2).r - 0.5; vec3 c = col * (1.0 + 0.16 * grain * g);
+          float wetK = 1.0 - smoothstep(0.03, 0.17, d); c = mix(c, c * 0.62 + vec3(0.004, 0.012, 0.03), wetK); float fo = 1.0 - smoothstep(0.004, 0.035, d); c = mix(c, vec3(0.85, 0.93, 1.0), fo);
+          gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }` });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(0, 1.78, 3.4); m.renderOrder = 9000; m.frustumCulled = false; m.visible = false; w.carry.add(m); return m; })();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(0, 1.78, 3.4); m.renderOrder = 45;   /* 文字と写真（6〜32）より上、右上のQR（50）より下 */ m.frustumCulled = false; m.visible = false; w.carry.add(m); return m; })();
 
   // ---------------------------------------------------------------- つなぎ
   FX["24>80"] = { dur: 1500, hop: 0, flat: true, linear: true, keepItems: [24] };
   FX["80>81"] = { dur: 1500, hop: 0, flat: true };
   FX["81>82"] = { dur: 1200, hop: 0, flat: true };
-  const push = L(MT[0], 0.3, MT[1]).sub(L(CAM82[0], 1.21, CAM82[1])).multiplyScalar(0.74);   // 砂の山へ寄り切る向き（山の手前 0.95m まで。砂にも水にも入らない）
+  // 82>83：砂の山の、カメラを向いた斜面へまっすぐ寄り切る（斜面の手前 約0.1m。砂にも水にも入らない）。目の場所から世界の置き方を逆算する
+  const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), _e0 = new V3(), _e1 = new V3(), _d = new V3();
+  const eyeOf = (S, out) => out.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig).add(S.p);
+  const P1 = 20 * RAD, DL = 0.085, RT = 0.237, HT = 0.15 * 0.8;   // 寄り切ったときの見下ろし・斜面までの距離・狙う斜面の半径と高さ（波で少し低くなったあと）
+  const hN = Math.hypot(CAM82[0] - MT[0], CAM82[1] - MT[1]), TG = [MT[0], 0.03 + HT, MT[1] + (CAM82[1] - MT[1]) / hN * RT];
+  const EYE1 = L(TG[0], TG[1] + Math.sin(P1) * DL, TG[2] + Math.cos(P1) * DL);
+  const pushV = u => { const q = clamp01(u / UC); return q < 0.5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q); };   // 砂の面の手前で止まるまで、なめらかに寄る（最後の数コマは画面が砂だけ）
   FX["82>83"] = { dur: 1500, hop: 0, flat: true,
     cam: (S, e, W, tr) => { const u = W.u ?? 0, A0 = tr.SA, B0 = tr.SB;
-      if (u < UC) { const v = Math.pow(u / UC, 1.8); S.p.copy(A0.p).addScaledVector(push, v); S.yaw = A0.yaw; S.pitch = A0.pitch + 5 * RAD * v; S.sig = A0.sig; S.o.copy(A0.o); S.hz = A0.hz; S.sway = A0.sway; }
+      if (u < UC) { const v = pushV(u); S.yaw = A0.yaw; S.pitch = lerp(A0.pitch, P1, smooth(v * 1.15)); S.sig = A0.sig; S.o.copy(A0.o); S.hz = A0.hz; S.sway = A0.sway * (1 - v);
+        eyeOf(A0, _e0); _e1.lerpVectors(_e0, EYE1, v); _d.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_e1).sub(_d); }
       else { const v = (u - UC) / (1 - UC), k = 1 + 0.2 * (1 - outCubic(v)); S.p.copy(B0.p); S.yaw = B0.yaw; S.pitch = B0.pitch; S.sig = B0.sig / k; S.o.set(k * B0.o.x, (1 - k) * EYE.y + k * B0.o.y, (1 - k) * EYE.z + k * B0.o.z); S.hz = B0.hz; S.sway = B0.sway; } },
-    fx: (u, W, tr, end) => { const on = !end && u > 0.2 && u < 0.985; curt.visible = on; if (!on) return;
+    fx: (u, W, tr, end) => { const on = !end && u >= UC && u < 0.965; curt.visible = on; if (!on) return;
       const a = W.view && W.view.aspect ? W.view.aspect : 16 / 9, U = curt.material.uniforms; curt.scale.set(2.6 * 0.36 * 2 * a * 1.5, 2.6 * 0.36 * 2 * 1.5, 1);
-      U.op.value = smooth((u - 0.24) / (UC - 0.27)); U.t.value = W.now / 1000; const v = clamp01((u - 0.45) / 0.5); U.edge.value = u < 0.45 ? 2 : lerp(0.95, 0.02, v * v * (3 - 2 * v) * 0.6 + v * 0.4); } };
+      U.asp.value = a; U.t.value = W.now / 1000; U.grain.value = smooth((u - UC) / 0.1); const v = clamp01((u - UC) / (0.955 - UC)); U.edge.value = lerp(0.975, 0.025, v * v * (3 - 2 * v) * 0.5 + v * 0.5); } };
+  { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const tr = w.tr; if (tr && tr.F === 82 && tr.T === 83 && (w.u ?? 0) >= UC && idx === tr.kF) return 0; return ua(idx); }; }   // 砂の面の裏で世界が替わったあと、07 の文字と写真（浜に置いたまま）を上空からの絵に写さない
 
   // ---------------------------------------------------------------- いまどのページ（どのつなぎの途中）かから、物の状態を決める。戻るときは同じ動きの逆
   let dirty = false;
@@ -236,7 +248,9 @@ export function buildCmxB(w, A) {
     cloth.rotation.x = 0.035 * Math.sin(TAU * t / 2.7);
     drones.forEach((d, i) => { d.rotation.z = (fD > 0 ? 0.32 * sp : 0) + 0.3 * Math.sin(PI * Math.min(1, fX * 1.6)); d.position.y = d.userData.y0 + 0.03 * Math.sin(TAU * t / 1.9 + i * 2); d.userData.rot.forEach((q, j) => { q.rotation.y = t * 38 * (j % 2 ? 1 : -1); }); });
     // 波と灯り
-    if (gShore.visible) { setWave(t, wv); mount.scale.y = 1 - 0.22 * smooth((wv - 0.55) / 0.45); }
+    if (gShore.visible) { setWave(t, wv); mount.scale.y = 1 - 0.2 * smooth((wv - 0.55) / 0.45);
+      const fl = key === "82>83" && u < UC ? smooth((pushV(u) - 0.45) / 0.55) : 0, mm = mount.userData.mat;   // 寄り切るにつれて、山の面は灯りの陰影が消えて1色の砂になる（その色のまま、砂の面に替わる）
+      if (mm._fl !== fl) { mm._fl = fl; mm.color.set("#c9ad7e").multiplyScalar(1 - fl); mm.emissive.set("#c9ad7e").multiplyScalar(0.1).lerp(SANDC, fl); mm.emissiveIntensity = 1; } }
     glow.intensity = 2.6 * lit;
   });
 }
