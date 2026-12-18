@@ -10,20 +10,26 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { V3, PI, TAU, RAD, clamp01, lerp, smooth, outCubic, rng, KIT, M, box, cyl, sph, disc, grp, lantern } from "./owkit.js";
 import { FONT } from "./common.js";
+import { MOODS } from "./owbuild.js";
 
 const EYE = new V3(0, 1.72, 6);
 const L = (x, y, z) => new V3(-4 - z, y, 3 + x);   // 浜の局所座標 → 世界
-const N = 630, UC = 0.42;                           // UC：82>83 で、寄り切った砂の面の裏で世界を入れ替える時点
+const N = 630;
+// 08（場所 83）：朝の全景を真上から見下ろす。P83＝画面の真ん中の真下の地面、SIG83＝縮尺（目の高さは 6×SIG83 m）
+const P83 = [12.4, -29.5], SIG83 = 13, TAN83 = Math.tan(19 * RAD);
 const bez2 = (out, a, c, b, q) => { const g = 1 - q; return out.set(g * g * a.x + 2 * g * q * c.x + q * q * b.x, g * g * a.y + 2 * g * q * c.y + q * q * b.y, g * g * a.z + 2 * g * q * c.z + q * q * b.z); };
 
 export function buildCmxB(w, A) {
   const low = KIT.low, FX = w.FX, r = rng(630);
+  if (!MOODS.cmxAsa) MOODS.cmxAsa = { top: "#5aa6e6", hor: "#ffe6c4", land: "#8cc070", sea: "#3f9bd8", sun: 2.5, sunCol: "#fff0d2", hemi: 1.3, star: 0, home: 0, fog: 0.0016 };
   // ---------------------------------------------------------------- 立ち位置
   const P80 = L(-12.5, 7, -8);   // おわりの浜から 7m 上・8m 前へ上がり、9度だけ上を向く（ヤシの上を越える。24 の文字と登壇者は下へ出ていく）
   A(80, P80, -90, "night", { hz: -3.6, pitch: -9 });
   A(81, P80.clone(), -90, "night", { hz: -3.6, pitch: -9 });
   A(82, L(-7.18, 0, -3.55), -90, "night", { hz: -3.6, sig: 0.54, pitch: 5 });   // 波打ち際。目の高さ 1.2m、砂の桜島まで 3.6m
-  A(83, new V3(-15, 0, -14), -90, "night", { ux: 0, hz: -3, sig: 12, pitch: 50, sway: 0.6 });   // 一周した世界の上空（高さ約 68m、東向きに 50度見下ろす）
+  A(83, new V3(P83[0] - 1.72 * SIG83, 0, P83[1]), -90, "cmxAsa", { ux: 0, hz: -3, sig: SIG83, pitch: 90, sway: 0 });   // 朝の全景を真上から（画面の上が東＝桜島のほう、右が南）。目は P83 の真上 6×SIG83 m
+  { const so = w.stateOf.bind(w); w.stateOf = id => { const S = so(id);   // 画面の形が変わっても、本物の桜島が右（文字の札の外、QR の下）に来るよう、真下の点を南北にずらす
+      if (id === 83) { const v = w.view, a = v && v.aspect ? v.aspect : 16 / 9; if (!(v && v.portrait)) S.p.z = 3 - 0.68 * a * TAN83 * 6 * SIG83; } return S; }; }
   { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const id = w.pages[idx]; return id === 80 || id === 81 ? 0 : ua(idx); }; }
 
   // ---------------------------------------------------------------- 630 のちょうちん（05〜07）と、ドローンの横断幕（06）
@@ -166,68 +172,48 @@ export function buildCmxB(w, A) {
 
   // ---------------------------------------------------------------- 08：一周した世界の全景。各場所に小さなスライドの板、ページの順にちょうちんの道
   const gTop = w.place(0, 0, 0, 0, { r: 1e6, smax: 1e6, only: [83, 84] });
-  const toW83 = new THREE.Matrix4().makeRotationX(50 * RAD).multiply(new THREE.Matrix4().makeRotationY(90 * RAD)).multiply(new THREE.Matrix4().makeScale(1 / 12, 1 / 12, 1 / 12)).multiply(new THREE.Matrix4().makeTranslation(15, 0, 14)).invert();   // 83 の舞台の座標 → 世界
+  const toW83 = new THREE.Matrix4().makeRotationX(90 * RAD).multiply(new THREE.Matrix4().makeRotationY(90 * RAD)).multiply(new THREE.Matrix4().makeScale(1 / SIG83, 1 / SIG83, 1 / SIG83)).multiply(new THREE.Matrix4().makeTranslation(-(P83[0] - 1.72 * SIG83), 0, -P83[1])).invert();   // 83 の舞台の座標 → 世界
   const topLod = [];
   // 12/19 朝：08 の文字の札（画面の左〜中央）の真うしろには、スライドの板もちょうちんも置かない（背景はあくまで背景。札の後ろは静かに、道は札の外を通る）
   const M83 = toW83.clone().invert(), _b = new V3();
   const behind = (p, mg = 0) => { _b.copy(p).applyMatrix4(M83); const k = 6 / Math.max(0.5, 6 - _b.z), x = _b.x * k, y = 1.72 + (_b.y - 1.72) * k; return x > -2.05 - mg && x < 1.95 + mg && y > 0.42 - mg && y < 3.3 + mg; };
   { const seen = [], pts = [], frame = M("#1e2840", { nofog: true }), face = M("#eef1f8", { e: 0.85, nofog: true }), ink = M("#4b5778", { nofog: true }), ACC = ["#ff8a3d", "#3fd1c4", "#ffd23f", "#e6247d", "#58b7e8"];
-    for (const id of w.pages) { const a = w.A[id]; if (id >= 60 || seen.includes(id) || !a || a.map || a.p.y < -5 || Math.abs(a.p.x - 15) > 75 || Math.abs(a.p.z + 5) > 110) continue; seen.push(id);
+    for (const id of w.pages) { const a = w.A[id]; if (id >= 60 || seen.includes(id) || !a || a.map || a.p.y < -5 || a.p.y > 12 || Math.abs(a.p.x - 15) > 75 || Math.abs(a.p.z + 5) > 110) continue; seen.push(id);
       const q = new V3(a.p.x, a.p.y + 3.4, a.p.z); let guard = 0; while (pts.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 5.5) && guard++ < 12) q.z += 6;
-      pts.push(q); if (behind(q, 0.25)) continue; const b = grp(gTop, q.x, q.y, q.z); b.rotation.order = "YXZ"; b.rotation.set(-0.6, -PI / 2, 0);
+      pts.push(q); if (behind(q, 0.25)) continue; const b = grp(gTop, q.x, q.y, q.z); b.rotation.order = "YXZ"; b.rotation.set(-1.25, -PI / 2, 0);   /* 真上から見るので、板は空のほうへ寝かせる */
       box(b, 4.6, 2.75, 0.08, frame, 0, -1.375, -0.05); box(b, 4.3, 2.45, 0.06, face, 0, -1.225, 0); box(b, 2.3, 0.3, 0.02, M(ACC[seen.length % ACC.length], { e: 0.5, nofog: true }), -0.8, 0.55, 0.035); box(b, 1.5, 0.16, 0.02, ink, -1.2, 0.2, 0.035); box(b, 1.9, 0.16, 0.02, ink, -1.0, -0.1, 0.035); box(b, 1.5, 1.0, 0.02, ink, 1.15, -0.85, 0.035);
       const pole = cyl(gTop, 0.05, 0.05, 2.2, frame, q.x, q.y - 3.4, q.z, 6); b.traverse(o => { o.castShadow = false; }); pole.castShadow = false; topLod.push(b, pole); }
     // ちょうちんの道（ページの順）。最後は、おわりの浜から手前（カメラの右下）へ続く
-    const near = new V3(2.55, 0.72, 2.9).applyMatrix4(toW83), step = low ? 11 : 6.5, put0 = (p, rad) => lantern(gTop, p.x, p.y, p.z, "#ffb347", rad), put = (p, rad) => behind(p, 0.1) ? gTop : put0(p, rad);
+    const step = low ? 11 : 6.5, dotM = M("#ff9a2e", { e: 1.2, nofog: true }), put0 = (p, rad) => { const d = sph(gTop, rad * 0.62, dotM, p.x, p.y, p.z); d.castShadow = false; return d; }   /* 真上から見るので、道しるべは丸い灯りの点（ちょうちんは上から見ると黒いふたが目玉に見えた） */, put = (p, rad) => behind(p, 0.1) ? gTop : put0(p, rad);
     for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], d = a.distanceTo(b), n = Math.max(1, Math.round(d / step)); for (let j = 1; j < n; j++) { const f = j / n, p = a.clone().lerp(b, f); p.y += Math.sin(PI * f) * Math.min(5, d * 0.1) - 0.4; { const o = put(p, 0.75); if (o !== gTop) topLod.push(o); } } }
-    if (pts.length) { const a = pts[pts.length - 1]; for (let j = 1; j <= 5; j++) { const f = j / 6, p = a.clone().lerp(near, f); p.y += Math.sin(PI * f) * 4; const o = put(p, 0.75); if (o !== gTop) topLod.push(o); } }
-    w.cmxLan83 = put0(near, 0.95);   // 08→09 で画面を横切る1個（C 担当が動かす）。THREE.Group、世界の座標（W のすぐ下の、回していない場所の中）。ここでは大きさも場所も毎フレームは触らない
-    w.cmxLan83.userData.home = near.clone();
+
+
+
   }
   topLod.forEach(o => { o.userData.s0 = o.scale.clone(); });
   w.lods.push(sig => { const k = Math.max(1e-4, smooth((sig - 3) / 5)); for (const o of topLod) o.scale.copy(o.userData.s0).multiplyScalar(k); });
-
-  // ---------------------------------------------------------------- 82>83 の砂の幕（舞台に固定）。波の線が右から左へ通り、通った所から本物の世界が見える
-  // 12/19 朝：半透明で重ねるのをやめた。カメラが本当に砂の山へ寄り切り、画面が砂の面だけになった瞬間（UC）に、同じ色の不透明な砂の面に替わる。
-  // その砂の面を、右から来た波の線が洗い流していき、通った所から本物の世界が見える（薄く重ねる時間は無い）
-  const SANDC = new THREE.Color("#b98f5e");   // 寄り切ったときの砂の山の色（灯りに照らされた色。山の面はここへ向かって寄るあいだに揃う）
-  const curt = (() => {
-    const c = document.createElement("canvas"); c.width = 256; c.height = 256; const x = c.getContext("2d"), rr = rng(9), im = x.createImageData(256, 256);
-    for (let i = 0; i < 256 * 256; i++) { const g = 128 + Math.floor((rr() - 0.5) * 150); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = g; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0);
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.NoColorSpace;
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, uniforms: { map: { value: tex }, col: { value: SANDC }, edge: { value: 2 }, grain: { value: 0 }, asp: { value: 16 / 9 }, t: { value: 0 } },
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform sampler2D map; uniform vec3 col; uniform float edge; uniform float grain; uniform float asp; uniform float t; varying vec2 vUv;
-        void main(){ float e = edge + 0.03 * sin(vUv.y * 7.0 + t * 2.0) + 0.014 * sin(vUv.y * 19.0 - t * 3.0) + (vUv.y - 0.5) * 0.16; float d = e - vUv.x; if (d < 0.0) discard;
-          float g = texture2D(map, vUv * vec2(asp, 1.0) * 2.2).r - 0.5; vec3 c = col * (1.0 + 0.16 * grain * g);
-          float wetK = 1.0 - smoothstep(0.03, 0.17, d); c = mix(c, c * 0.62 + vec3(0.004, 0.012, 0.03), wetK); float fo = 1.0 - smoothstep(0.004, 0.035, d); c = mix(c, vec3(0.85, 0.93, 1.0), fo);
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }` });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(0, 1.78, 3.4); m.renderOrder = 45;   /* 文字と写真（6〜32）より上、右上のQR（50）より下 */ m.frustumCulled = false; m.visible = false; w.carry.add(m); return m; })();
 
   // ---------------------------------------------------------------- つなぎ
   FX["24>80"] = { dur: 1500, hop: 0, flat: true, linear: true, keepItems: [24] };
   FX["80>81"] = { dur: 1500, hop: 0, flat: true };
   FX["81>82"] = { dur: 1200, hop: 0, flat: true };
-  // 82>83：砂の山の、カメラを向いた斜面へまっすぐ寄り切る（斜面の手前 約0.1m。砂にも水にも入らない）。目の場所から世界の置き方を逆算する
+  // 82>83（12/19 作り直し）：砂の桜島を画面に入れたまま、カメラが真上へ上がり、上がりながら下を向く。砂には寄らない。上がるほど朝になる（空と光は m0・m1 で夜→朝）
   const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), _e0 = new V3(), _e1 = new V3(), _d = new V3();
   const eyeOf = (S, out) => out.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig).add(S.p);
-  const P1 = 20 * RAD, DL = 0.085, RT = 0.237, HT = 0.15 * 0.8;   // 寄り切ったときの見下ろし・斜面までの距離・狙う斜面の半径と高さ（波で少し低くなったあと）
-  const hN = Math.hypot(CAM82[0] - MT[0], CAM82[1] - MT[1]), TG = [MT[0], 0.03 + HT, MT[1] + (CAM82[1] - MT[1]) / hN * RT];
-  const EYE1 = L(TG[0], TG[1] + Math.sin(P1) * DL, TG[2] + Math.cos(P1) * DL);
-  const pushV = u => { const q = clamp01(u / UC); return q < 0.5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q); };   // 砂の面の手前で止まるまで、なめらかに寄る（最後の数コマは画面が砂だけ）
-  FX["82>83"] = { dur: 1500, hop: 0, flat: true,
-    cam: (S, e, W, tr) => { const u = W.u ?? 0, A0 = tr.SA, B0 = tr.SB;
-      if (u < UC) { const v = pushV(u); S.yaw = A0.yaw; S.pitch = lerp(A0.pitch, P1, smooth(v * 1.15)); S.sig = A0.sig; S.o.copy(A0.o); S.hz = A0.hz; S.sway = A0.sway * (1 - v);
-        eyeOf(A0, _e0); _e1.lerpVectors(_e0, EYE1, v); _d.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_e1).sub(_d); }
-      else { const v = (u - UC) / (1 - UC), k = 1 + 0.2 * (1 - outCubic(v)); S.p.copy(B0.p); S.yaw = B0.yaw; S.pitch = B0.pitch; S.sig = B0.sig / k; S.o.set(k * B0.o.x, (1 - k) * EYE.y + k * B0.o.y, (1 - k) * EYE.z + k * B0.o.z); S.hz = B0.hz; S.sway = B0.sway; } },
-    fx: (u, W, tr, end) => { const on = !end && u >= UC && u < 0.965; curt.visible = on; if (!on) return;
-      const a = W.view && W.view.aspect ? W.view.aspect : 16 / 9, U = curt.material.uniforms; curt.scale.set(2.6 * 0.36 * 2 * a * 1.5, 2.6 * 0.36 * 2 * 1.5, 1);
-      U.asp.value = a; U.t.value = W.now / 1000; U.grain.value = smooth((u - UC) / 0.1); const v = clamp01((u - UC) / (0.955 - UC)); U.edge.value = lerp(0.975, 0.025, v * v * (3 - 2 * v) * 0.5 + v * 0.5); } };
-  { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const tr = w.tr; if (tr && tr.F === 82 && tr.T === 83 && (w.u ?? 0) >= UC && idx === tr.kF) return 0; return ua(idx); }; }   // 砂の面の裏で世界が替わったあと、07 の文字と写真（浜に置いたまま）を上空からの絵に写さない
+  const MTW = L(MT[0], 0.12, MT[1]);   // 砂の桜島（世界の座標）
+  FX["82>83"] = { dur: 1500, hop: 0, flat: true, m0: 0.12, m1: 0.7, uiWorld: 1, uiFade: [0.72, 0.97, 0.03, 0.3], keepDur: true,
+    cam: (S, e, W, tr) => { const A0 = tr.SA, B0 = tr.SB; eyeOf(A0, _e0); eyeOf(B0, _e1);
+      const up = e, side = e * e * (0.4 + 0.6 * e);   // 先に上がり、上がりきるころに全景の真ん中の上へ寄る（山なりではなく、ほぼ真上）
+      _d.set(lerp(_e0.x, _e1.x, side), _e0.y + (_e1.y - _e0.y) * up * up * (3 - 2 * up) * 0.5 + (_e1.y - _e0.y) * up * 0.5, lerp(_e0.z, _e1.z, side));
+      const look = Math.atan2(_d.y - MTW.y, Math.max(1e-3, MTW.x - _d.x));   // 砂の桜島を見つづける見下ろしの角度
+      S.yaw = A0.yaw; S.pitch = lerp(lerp(A0.pitch, look, smooth(e / 0.25)), B0.pitch, smooth((e - 0.3) / 0.7));
+      S.sig = Math.exp(lerp(Math.log(A0.sig), Math.log(B0.sig), e)); S.o.copy(A0.o).lerp(B0.o, e); S.hz = lerp(A0.hz, B0.hz, e); S.sway = 0;
+      _e0.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_d).sub(_e0); } };
 
   // ---------------------------------------------------------------- いまどのページ（どのつなぎの途中）かから、物の状態を決める。戻るときは同じ動きの逆
+  // 空の上の場所（雲・気球：高さ 40m と 70m）は、07→08・08・08→09 のあいだ描かない（上がるカメラの道と、真上からの全景の浜にかぶる）
+  const SKY = [[-8, -13], [28.5, 10]], skyPl = () => w.places.filter(pl => SKY.some(q => Math.abs(pl.g.position.x - q[0]) < 0.01 && Math.abs(pl.g.position.z - q[1]) < 0.01));
+  w.cmxHide83 = () => { for (const pl of skyPl()) pl.g.visible = false; };
   let dirty = false;
   w.idles.push(t => {
     const tr = w.tr, key = tr ? tr.F + ">" + tr.T : "", u = w.u ?? 0, id = w.id;
@@ -235,11 +221,12 @@ export function buildCmxB(w, A) {
     if (key === "24>80") { f80 = u; f82 = 0; fD = 0; fX = 0; moonOn = 1; }
     else if (key === "80>81") { f82 = 0; fD = outCubic(u); fX = 0; moonOn = 1; }
     else if (key === "81>82") { f82 = u; fX = u * u; moonOn = 1; lit = smooth((u - 0.5) / 0.5); }
-    else if (key === "82>83") { wv = u < UC ? smooth(u / 0.34) : 0; moonOn = u < UC ? 1 : 0; lit = u < UC ? 1 : 0; }
+    else if (key === "82>83") { moonOn = u < 0.75 ? 1 : 0; lit = 1 - smooth(u / 0.8); }
     else if (tr) { act = tr.F === 83 || tr.T === 83; }
     else if (id === 80) { f82 = 0; fD = 0; fX = 0; moonOn = 1; } else if (id === 81) { f82 = 0; fX = 0; moonOn = 1; } else if (id === 82) { moonOn = 1; lit = 1; } else if (id !== 83) act = false;
     if (!act) { if (dirty) { dirty = false; if (moon) { moon.position.x = MOON0.x; moon.position.z = MOON0.z; } const p = w.pres[24]; w.pres[24] = NaN; w.setP(24, p ?? 0); } return; }
     dirty = true;
+    if (key === "82>83" || key === "83>84" || (!tr && id === 83)) w.cmxHide83();
     setLans(f80, f82, t);
     // 月とおわりの浜のちょうちん（24 の持ち物）を借りる
     if (moon) { const k = smooth((f80 - 0.12) / 0.75) * (1 - smooth(f82 / 0.5)); moon.visible = moonOn > 0; moon.position.lerpVectors(MOON0, MOON1, k); moon.scale.lerpVectors(MS0, MS1, k); }
@@ -251,9 +238,7 @@ export function buildCmxB(w, A) {
     cloth.rotation.x = 0.035 * Math.sin(TAU * t / 2.7);
     drones.forEach((d, i) => { d.rotation.z = (fD > 0 ? 0.32 * sp : 0) + 0.3 * Math.sin(PI * Math.min(1, fX * 1.6)); d.position.y = d.userData.y0 + 0.03 * Math.sin(TAU * t / 1.9 + i * 2); d.userData.rot.forEach((q, j) => { q.rotation.y = t * 38 * (j % 2 ? 1 : -1); }); });
     // 波と灯り
-    if (gShore.visible) { setWave(t, wv); mount.scale.y = 1 - 0.2 * smooth((wv - 0.55) / 0.45);
-      const fl = key === "82>83" && u < UC ? smooth((pushV(u) - 0.45) / 0.55) : 0, mm = mount.userData.mat;   // 寄り切るにつれて、山の面は灯りの陰影が消えて1色の砂になる（その色のまま、砂の面に替わる）
-      if (mm._fl !== fl) { mm._fl = fl; mm.color.set("#c9ad7e").multiplyScalar(1 - fl); mm.emissive.set("#c9ad7e").multiplyScalar(0.1).lerp(SANDC, fl); mm.emissiveIntensity = 1; } }
+    if (gShore.visible) { setWave(t, wv); mount.scale.y = 1 - 0.2 * smooth((wv - 0.55) / 0.45); }
     glow.intensity = 2.6 * lit;
   });
 }
