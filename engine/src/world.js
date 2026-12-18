@@ -265,7 +265,7 @@ export class World {
     const xp = s.kind === "xpost"; if (xp && !(s.photos && s.photos.length)) s = { ...s, photos: [{ src: deck.xpostImage || "img/x-post-compose.png", ar: deck.xpostImageAr || 1176 / 500, keep: [0, 0, 1, 1], beside: true }, { src: "qr:" + xPostUrl(s), ar: 1, keep: [0, 0, 1, 1] }] };
     const items = [], kind = xp ? "page" : s.kind || "page";
     const add = (obj, opt) => { (this._cg || this.root).add(obj); const it = new Item(obj, opt); items.push(it); return it; };
-    if (kind === "cover") return { s, items, kind };
+    if (kind === "cover" || kind === "slide2d") return { s, items, kind };   // slide2d：表紙と同じ板に描く普通の2Dスライド（12/19 本人「2枚目までは普通の2Dプレゼン感」）
     const hasLoop = loopIds(s).length > 0 && kind !== "loop";
     const photos = (s.photos || []).map(p => (typeof p === "string" ? { src: p } : p));
     if (this.view && this.view.bottom != null && !OLD_LAYOUT) return this.buildMain(s, i, items, add, photos, kind, hasLoop);
@@ -849,7 +849,7 @@ export class World {
     c.w = w; c.h = h;
     const W = 1920, H = Math.round(W * h / w);
     c.canvas.width = W; c.canvas.height = H;
-    drawCover(c.canvas.getContext("2d"), W, H, scenes[0]);
+    drawCover(c.canvas.getContext("2d"), W, H, scenes[c.k || 0]);
     // 大きさが変わったら板の画像を作り直す。前の大きさ（作る前の空の画像）のまま WebGL に固定されて、表紙が空になっていた（11/29 Mac で確認）
     c.tex.dispose();
     c.tex = new THREE.CanvasTexture(c.canvas); c.tex.colorSpace = THREE.SRGBColorSpace;
@@ -887,6 +887,13 @@ export class World {
     const pxPerM = viewportH / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
     c.points.material.uniforms.uSize.value = (c.w / c.cols) * pxPerM * (this.lite ? 1.5 : 1.25);
   }
+  /** 表紙の板に k ページ目を描き直す（板のページどうしの切り替え） */
+  redrawCover(k) {
+    const c = this.cover; c.k = k; const sc = scenes[k];
+    if (sc && sc.kind === "slide2d" && sc.photos && sc.photos[0] && !sc.slideImg) { const im = new Image(); im.onload = () => { if (this.cover.k === k) this.redrawCover(k); }; im.src = typeof sc.photos[0] === "string" ? sc.photos[0] : sc.photos[0].src; sc.slideImg = im; }
+    if (!c.w) return;
+    const W = c.canvas.width, H = c.canvas.height; drawCover(c.canvas.getContext("2d"), W, H, scenes[k]); c.tex.needsUpdate = true;
+  }
   get coverShown() { return this.cover.state !== "gone"; }
 
   // ---- ページ送り
@@ -897,10 +904,14 @@ export class World {
     const dir = k >= prev ? 1 : -1;
     const c = this.cover; let gust = false;
     let base = 0.22;
+    // 12/19：表紙の板に描くページ（deck.coverPages 枚。2枚目からは kind slide2d の普通の2Dスライド）。板のページどうしはパッと切り替える
+    const CP = deck.coverPages || 1, cv = i => i < CP;
+    if (cv(k) && (c.k || 0) !== k) this.redrawCover(k);
     if (instant) {
-      c.state = k === 0 ? "slide" : "gone"; c.t = k === 0 ? 0 : 1;
-    } else if (prev === 0 && k > 0) { c.state = "reveal"; c.t0 = now; base = 1.0; this.revealSnap = true; }   // 12/1 本人：粒の裏にもう2枚目の空間があるように、背景の色も最初から2枚目に
-    else if (k === 0) { c.state = "reform"; c.t0 = now; }
+      c.state = cv(k) ? "slide" : "gone"; c.t = cv(k) ? 0 : 1;
+    } else if (cv(prev) && cv(k)) { c.state = "slide"; c.t = 0; }
+    else if (cv(prev) && !cv(k)) { c.state = "reveal"; c.t0 = now; base = 1.0; this.revealSnap = true; }   // 12/1 本人：粒の裏にもう2枚目の空間があるように、背景の色も最初から2枚目に
+    else if (cv(k)) { c.state = "reform"; c.t0 = now; }
     else if (this.wipes && !this.sets) this.wipeT0 = now, this.wipeDir = dir;
     if (this.sets) {
       this.sets.go(k, { instant });
@@ -919,16 +930,16 @@ export class World {
       return cl.g;
     };
     const under = !!deck.coverUnder && !instant;   // 表紙の板の裏に、2枚目の文字と写真がもう置いてある（後から出てこない）
-    if (under && k === 0 && prev > 0) this.hideOnSlide = true;
+    if (under && cv(k) && !cv(prev)) this.hideOnSlide = true;
     // 12/14 本人「UI は空間上にあってずっとそこにある」：表紙の板のほかは、どのページの文字と写真も、そのページの立ち位置にずっと置いたまま（出し入れしない）。
     // 世界の物と同じく奥行きで隠れる（壁や物の裏にあるあいだは見えない）
     const alw = !!(UI3D && this.sets && this.sets.uiAll);
     if (alw && !this._alwDT) { this._alwDT = true; this.clusters.forEach((cl, i) => { if (i === 0) return; cl.items.forEach(it => it.obj.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { m.depthTest = true; if (o.userData.read) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; } m.needsUpdate = true; } })); }); }
     this.clusters.forEach((cl, i) => cl.items.forEach(it => {
-      if (alw && i !== 0) { it.state = "idle"; it.obj.visible = true; it.wob0 = null; it.wobArm = null; return; }
+      if (alw && !cv(i)) { it.state = "idle"; it.obj.visible = true; it.wob0 = null; it.wobArm = null; return; }
       if (instant) { it.state = i === k ? "idle" : "hidden"; it.obj.visible = i === k; it.t0 = now; return; }
-      if (under && prev === 0 && k > 0) { if (i === k) { it.state = "idle"; it.obj.visible = true; it.t0 = now; it.wob0 = null; } else if (i !== 0) { it.state = "hidden"; it.obj.visible = false; } return; }
-      if (under && k === 0 && prev > 0 && i === prev) { if (it.state !== "hidden") it.state = "idle"; return; }   // 戻るときは板が閉じてから片づける
+      if (under && cv(prev) && !cv(k)) { if (i === k) { it.state = "idle"; it.obj.visible = true; it.t0 = now; it.wob0 = null; } else if (!cv(i)) { it.state = "hidden"; it.obj.visible = false; } return; }
+      if (under && cv(k) && !cv(prev) && i === prev) { if (it.state !== "hidden") it.state = "idle"; return; }   // 戻るときは板が閉じてから片づける
       // 12/2 本人「関係ないスライドの UI が見える」：前の遷移の途中で次へ進んだとき、置いてきた組（leave）がカメラに付いたまま残っていた。いまの遷移の出発と行き先の2ページ以外は、ここで必ずしまう
       const tr0 = this.sets && this.sets.tr, pair = tr0 && (i === tr0.kF || i === tr0.kT);
       if (ui3) { if (i === k) { it.state = "idle"; it.obj.visible = true; it.t0 = now; it.wobArm = now; it.wob0 = null; } else if (it.state !== "hidden") { if (pair) it.state = "leave"; else { it.state = "hidden"; it.obj.visible = false; } } return; }
@@ -960,7 +971,7 @@ export class World {
     const all = v.bottom != null && !OLD_LAYOUT;     // 新しい型はどのページも画面の形で組み直す
     if (this.sets && this.sets.setView) this.sets.setView(all ? { ...v, frame: frameOf(v) } : null);
     scenes.forEach((s, i) => {
-      if ((s.kind || "page") === "cover") return;
+      if ((s.kind || "page") === "cover" || s.kind === "slide2d") return;
       if (!all && (!(s.photos && s.photos.length) || (s.kind || "page") === "shots")) return;
       const old = this.clusters[i];
       if (old.g) this.root.remove(old.g);
@@ -1163,7 +1174,7 @@ export class World {
     // 表紙
     const c = this.cover;
     if (c.state === "reveal") { c.t = clamp01((now - c.t0) / 1100); if (c.t >= 1) c.state = "gone"; }
-    else if (c.state === "reform") { c.t = 1 - clamp01((now - c.t0) / 900); if (c.t <= 0) { c.state = "slide"; if (this.hideOnSlide) { this.hideOnSlide = false; this.clusters.forEach((cl, i) => { if (i > 0) cl.items.forEach(it => { it.state = "hidden"; it.obj.visible = false; }); }); } } }
+    else if (c.state === "reform") { c.t = 1 - clamp01((now - c.t0) / 900); if (c.t <= 0) { c.state = "slide"; if (this.hideOnSlide) { this.hideOnSlide = false; const CP = deck.coverPages || 1; this.clusters.forEach((cl, i) => { if (i >= CP) cl.items.forEach(it => { it.state = "hidden"; it.obj.visible = false; }); }); } } }
     // 板が帯に分かれて、上から順に光の線へ閉じて消える（戻るときは逆に開く）
     c.plane.visible = c.state !== "gone";
     c.plane.material.uniforms.uT.value = c.state === "slide" ? 0 : c.t;
@@ -1326,6 +1337,7 @@ function drawCover(ctx, W, H, s) {
   ctx.fillStyle = "#f6f5f1"; ctx.fillRect(0, 0, W, H);
   const u = Math.min(W / 1920, H / 1080);
   const x = W * 0.08;
+  if (s && s.kind === "slide2d") return drawSlide2d(ctx, W, H, s, u, x, font);
   ctx.fillStyle = "#1f6f62"; ctx.fillRect(x, H * 0.2, 90 * u, 10 * u);
   ctx.fillStyle = "#6b6b66"; ctx.font = `700 ${40 * u}px ${font}`; ctx.textBaseline = "top";
   ctx.fillText(deck.event, x, H * 0.2 + 34 * u);
@@ -1354,4 +1366,29 @@ function drawCover(ctx, W, H, s) {
     ctx.fillText(deck.coverAffil, x, ny + fs * 1.5);
   }
   ctx.fillStyle = "#d9d6cc"; ctx.fillRect(x, ny - 30 * u, W - x * 2, 2 * u);
+}
+
+// 12/19 本人「2枚目までは普通の2Dプレゼン感を出す必要があり、それが後との対比になる」：表紙と同じ白い板に、普通のスライドとして文字を左寄せで描く。
+// 大きさは台本の【大】【中】【小】（deck.textLevels と同じ比）。写真（s.photos[0]）があれば右に大きく、縦横比はそのまま（切り抜きで合わせる）
+function drawSlide2d(ctx, W, H, s, u, x, font) {
+  const LV = deck.textLevels || { 大: 1, 中: 0.6, 小: 0.4 }, big = 120 * u;
+  const LJ = { big: "大", mid: "中", small: "小" };   // common.js が印を外して s.lv（big / mid / small）に入れてある
+  const lines = (s.screen || []).map((t, j) => { const m = /^【(大|中|小)】/.exec(t); return { lv: m ? m[1] : LJ[s.lv && s.lv[j]] || "中", t: t.replace(/^【(大|中|小)】/, "") }; });
+  const ph = s.slideImg && s.slideImg.complete && s.slideImg.naturalWidth ? s.slideImg : null;
+  const right = ph ? W * 0.5 : W - x;
+  ctx.fillStyle = "#1f6f62"; ctx.fillRect(x, H * 0.14, 90 * u, 10 * u);
+  let y = H * 0.14 + 46 * u; ctx.textBaseline = "top";
+  // 長い行は文節（読点・助詞のあと）で折る：ここでは収まる幅まで縮めず、まず「：」のあとで折る
+  for (const L of lines) {
+    let fz = big * (LV[L.lv] || 0.6); const w8 = L.lv === "大" ? 900 : 700;
+    ctx.font = `${w8} ${fz}px ${font}`; ctx.fillStyle = L.lv === "大" ? "#14181c" : "#2c3338";
+    const parts = ctx.measureText(L.t).width > right - x && L.t.includes("：") ? [L.t.slice(0, L.t.indexOf("：") + 1), "　" + L.t.slice(L.t.indexOf("：") + 1)] : [L.t];
+    for (const p of parts) { let f = fz; while (ctx.measureText(p).width > right - x && f > 20) { f -= 2; ctx.font = `${w8} ${f}px ${font}`; } ctx.fillText(p, x - (L.lv === "大" ? 4 * u : 0), y); y += f * 1.35; ctx.font = `${w8} ${fz}px ${font}`; }
+    y += L.lv === "大" ? fz * 0.45 : fz * 0.3;
+  }
+  if (ph) {   // 右に写真（枠に合わせて切り抜く。縦横比は変えない）
+    const bx = W * 0.54, by = H * 0.14, bw = W * 0.4, bh = H * 0.62, ar = ph.naturalWidth / ph.naturalHeight, br = bw / bh;
+    let sw = ph.naturalWidth, sh = ph.naturalHeight, sx = 0, sy = 0; if (ar > br) { sw = sh * br; sx = (ph.naturalWidth - sw) / 2; } else { sh = sw / br; sy = (ph.naturalHeight - sh) / 2; }
+    ctx.drawImage(ph, sx, sy, sw, sh, bx, by, bw, bh);
+  }
 }

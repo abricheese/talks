@@ -164,8 +164,10 @@ export class AuraPlacer {
     // 5. ここを正面（押してから 2 秒後）
     if (this.frontAt && now >= this.frontAt) {
       this.frontAt = 0;
-      this.pose = { ...this.pose, x: head.x, z: head.z, ry: ryFromHead(q) }; moved = true;
-      this.changed("正面を置き直した");
+      // 12/19 本人「床合わせは結局リセットで解決できるのでは？」：高さも今の頭（目の高さ）から決め直し、4秒のあいだ床を測れたらそちらにする（床合わせのボタンはなくした）
+      this.pose = { ...this.pose, x: head.x, z: head.z, ry: ryFromHead(q), floorY: head.y - this.eye }; moved = true;
+      this.src = "head"; this.adj = 0; this.samples = []; this.measureUntil = now + 4000; this.highSince = 0;
+      this.changed("正面と高さを置き直した");
     }
     // 6. 床を測る（入ってから 8 秒・床合わせから 4 秒）
     if (now < this.measureUntil && this.src !== "anchor") {

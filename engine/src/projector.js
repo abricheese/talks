@@ -43,7 +43,7 @@ let pgno = null;
 function showPgno() {
   if (!deck.pageNumbers) return;
   if (!pgno) { pgno = document.createElement("div"); pgno.id = "pgno"; Object.assign(pgno.style, { position: "absolute", right: "14px", bottom: "10px", zIndex: 50, font: "700 18px/1 sans-serif", color: "rgba(255,255,255,.55)", textShadow: "0 1px 3px rgba(0,0,0,.6)", pointerEvents: "none" }); const st = $("#stage"); if (st) st.append(pgno); }
-  pgno.textContent = String(k + 1).padStart(2, "0");
+  pgno.textContent = (deck.pageLabels && deck.pageLabels[k]) || String(k + 1).padStart(2, "0");   // 12/19：台本の番号（04-1 などの枝番）
   pgno.style.display = store("xrk26-pgno" + NS) === "0" ? "none" : "";
 }
 function show(nk) {

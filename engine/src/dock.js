@@ -57,7 +57,7 @@ export class Dock {
       ctx.drawImage(off, pad, pad, qrPx, qrPx);
       const tag = tagText();
       let px = 46; ctx.font = `900 ${px}px ${FONT}`;
-      while (ctx.measureText(tag).width > W - pad * 2 && px > 24) { px -= 2; ctx.font = `900 ${px}px ${FONT}`; }
+      while (ctx.measureText(tag).width > W - pad * 2 && px > 12) { px -= 2; ctx.font = `900 ${px}px ${FONT}`; }
       ctx.fillStyle = this.accent; ctx.textBaseline = "middle"; ctx.textAlign = "center";
       ctx.fillText(tag, W / 2, W + 34);
       // 12/1 本人：写真撮影はカメラの記号に「OK」、文字は「SNS投稿大歓迎」で1行

@@ -8,6 +8,8 @@ import { V3, PI, TAU, RAD, clamp01, lerp, smooth, inOut, outBack, outCubic, rng,
 import { TOKYO, CITY } from "./owbuild.js";
 import { buildMonso } from "./owmonso.js";
 import { buildCm } from "./owcm.js";
+import { buildKiri } from "./owkiri.js";
+import { buildCmx } from "./owcmx.js";
 
 const bob = (o, t, amp = 0.08, T = 5, ph = 0) => { o.position.y = o.userData.y0 + amp * Math.sin(TAU * t / T + ph); };
 const keepY = o => { o.userData.y0 = o.position.y; return o; };
@@ -28,8 +30,10 @@ export function buildPlaces(w, A) {
     return o;
   };
 
-  // ================================================================ 霧島の丘（表紙・自己紹介）
-  {
+  // ================================================================ 霧島の丘（表紙・自己紹介）。12/19 版（ns cm1219x）は owkiri.js の中まで正しい霧島に置き換え
+  const CMX = typeof window !== "undefined" && window.DECK && window.DECK.ns === "cm1219x";
+  if (CMX) buildKiri(w, A);
+  else {
     const g = w.place(36, 0, -52, 0), r = rng(11);
     // 白鳥山から見た霧島：手前に池（白紫池）、その奥に韓国岳（頂上が火口でくぼんだ大きな山）
     { const rim = disc(g, 1, "#86b56c", -0.5, 0.03, -12); rim.scale.set(6.1, 1, 4.2); const pond = disc(g, 1, M("#3f9ec4", { rough: 0.2, e: 0.15 }), -0.5, 0.05, -12); pond.scale.set(5.3, 1, 3.5);
@@ -474,6 +478,7 @@ export function buildPlaces(w, A) {
   }
   FX["24>24"] = {};
   if (typeof window !== "undefined" && window.DECK && /^(monso|furikaeri1215)$/.test(window.DECK.ns)) buildMonso(w, A);   // もんそ（12/10）だけの場所とつなぎ
-  if (typeof window !== "undefined" && window.DECK && window.DECK.ns === "cm1219") buildCm(w, A);   // 12/19 Claude Meetup LT の場所とつなぎ（owcm.js）
+  if (typeof window !== "undefined" && window.DECK && window.DECK.ns === "cm1219") buildCm(w, A);
+  if (CMX) buildCmx(w, A);   // 12/19 版の 05〜13（XR Kaigi のおわりの夜の浜のつづき）   // 12/19 Claude Meetup LT の場所とつなぎ（owcm.js）
   w.pageOf = id => w.pages.indexOf(id);
 }

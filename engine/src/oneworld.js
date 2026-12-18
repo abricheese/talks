@@ -140,11 +140,12 @@ export class OneWorld {
     if (this.tr) this.finish();
     if (k === this.k && !instant) return;
     const prev = this.k, a = PAGES[prev], b = PAGES[k]; this.k = k; this.ensure(b); if (PAGES[k + 1] != null) this.ensure(PAGES[k + 1]);
-    if (instant || Math.abs(k - prev) !== 1) { for (const id in this.items) this.setP(+id, +id === b ? 1 : 0); this.id = b; this.S = this.stateOf(b); this.tr = null; this.frame(0); videoPage(k); return; }
+    if (instant || Math.abs(k - prev) !== 1 || a === b) {   /* 同じ場所のページどうし（表紙と02の2Dスライド）は動かない */ for (const id in this.items) this.setP(+id, +id === b ? 1 : 0); this.id = b; this.S = this.stateOf(b); this.tr = null; this.frame(0); videoPage(k); return; }
     const rev = k < prev, F = rev ? b : a, T = rev ? a : b, sp = this.FX[F + ">" + T] || {};
     const SA = this.stateOf(F), SB = this.stateOf(T), via = sp.via ? { ...SB, ...sp.via(SB, this) } : null;
     const d = _v.copy(SB.p).sub(SA.p).length() / Math.max(SA.sig, SB.sig), hop = sp.hop ?? (d < 45 ? 0 : Math.log(1 + (d - 45) / 8));   // 近くへの移動は、上がらずにまっすぐ動く
     let dur = sp.dur || Math.min(3400, 1500 + 420 * hop + 230 * Math.abs(Math.log(SB.sig / SA.sig)));
+    const DS = typeof window !== "undefined" && window.DECK && window.DECK.durScale; if (DS && F < 60 && T < 60 && F !== 0 && !sp.keepDur) dur *= DS;   // 12/19：XR Kaigi の一周（場所 0〜59）は短く（表紙が崩れる 0→1 はそのまま）
     if (fast) dur = Math.min(dur, this.qdur || dur);
     const tr = this.tr = { F, T, SA, SB, via, sp, hop, dur, rev, t0: null, type: sp.gale ? "GALE" : sp.type || "FLY", textDelay: rev || fast ? 0 : sp.textDelay || 0, fast, kF: rev ? k : prev, kT: rev ? prev : k };
     // 12/1 本人「世界が遷移してから次のUIが出てこないといけない」：窓・枠・レンズをくぐる遷移は、くぐり終わってから文字と写真を出す（戻るときも同じ。先に今の文字が消え、くぐってから前のページの文字が出る）

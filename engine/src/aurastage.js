@@ -16,6 +16,7 @@ import { SparkRenderer } from "@sparkjsdev/spark";
 import { breakLines } from "./textmesh.js";
 import { scenes, N, FONT, store, timerText, tagText, deck } from "./common.js";
 import { buildMonso } from "./owmonso.js";
+import { buildKiri } from "./owkiri.js";
 import { M as kitM, box as kitBox, cyl as kitCyl, tor as kitTor, ico as kitIco } from "./owkit.js";
 
 const EYE = new THREE.Vector3(0, 1.6, 0);
@@ -229,7 +230,7 @@ export class AuraStage {
    *  投影では世界のほうを動かして見せているので、ここでは今のページの場所（立ち位置と向き）が舞台の原点に来るよう、まるごと逆向きに置く */
   initPlaces() {
     this.mroot = null;
-    if (!(deck && /^(monso|furikaeri1215)$/.test(deck.ns) && deck.placeIds && deck.auraBlank)) return;
+    if (!(deck && /^(monso|furikaeri1215|cm1219x)$/.test(deck.ns) && deck.placeIds && deck.auraBlank)) return;
     try {
       const root = new THREE.Group(); root.matrixAutoUpdate = false; root.visible = false; root.name = "monso-places";
       const states = {}, groups = [], idles = [], items = []; this.mItems = items;
@@ -238,7 +239,7 @@ export class AuraStage {
         makePortal: mesh => ({ mesh }),
         item: (id, o) => { items.push([id, o]); return o; },
         mkTrophy: p => { const G = kitM("#ffd21f", { rough: 0.3, metal: 0.6, e: 0.25 }); kitBox(p, 0.5, 0.14, 0.5, "#151515", 0, 0, 0); kitCyl(p, 0.07, 0.16, 0.42, G, 0, 0.14, 0, 16); kitCyl(p, 0.36, 0.1, 0.5, G, 0, 0.56, 0, 20); kitTor(p, 0.2, 0.035, G, 0.38, 0.84, 0, 16); kitTor(p, 0.2, 0.035, G, -0.38, 0.84, 0, 16); kitIco(p, 0.12, kitM("#fff6c8", { e: 1.5, flat: true }), 0, 1.25, 0, 0); return p; } };
-      buildMonso(w, (id, pos, yaw, mood, o) => { const k = (o && o.sig) || 1; states[id] = new THREE.Matrix4().makeRotationY(yaw * Math.PI / 180).scale(new THREE.Vector3(k, k, k)).setPosition(pos.x, pos.y, pos.z).invert(); });
+      (deck.ns === "cm1219x" ? buildKiri : buildMonso)(w, (id, pos, yaw, mood, o) => { const k = (o && o.sig) || 1; states[id] = new THREE.Matrix4().makeRotationY(yaw * Math.PI / 180).scale(new THREE.Vector3(k, k, k)).setPosition(pos.x, pos.y, pos.z).invert(); });
       root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
       // 明かり（この空間が出ているあいだだけ効く。部屋の中の、やわらかい昼の明るさ）
       root.add(new THREE.HemisphereLight("#fff8ea", "#b99a78", 1.7)); root.add(new THREE.AmbientLight("#ffffff", 0.35)); { const d = new THREE.DirectionalLight("#ffffff", 1.3); d.position.set(3, 8, 6); root.add(d); root.add(d.target); }
@@ -323,7 +324,7 @@ export class AuraStage {
       // 12/10 本人「ボタンの右側が押しやすいと話したのに、よく使うボタンのさらに右側に配置したのが良くない」：本番中に押すもの（移動・ミラー・QR・背景、計る・X）がいちばん右と、そのとなり。
       // 位置や透過の直し（始まる前に合わせるもの）は、いちばん左の列へ。高さ＝今の頭の高さに舞台を合わせ直す、↑↓＝5cm ずつ、前透過＝正面（客席）だけ現実が見える窓
       btn("hole-set", -2 * P, 2 * P, () => (this.holeSetup ? "点" + (this.holePts || 0) + " 完了" : "窓設定")),   // 透過する範囲を自分で決める：押してから、窓の角にしたい場所を右手か左手でつまんでいく（3点以上）。もう一度押すと完了
-      btn("hfix", -2 * P, P, () => "床合わせ"),   // 12/17：立った状態で押す。今の頭（目 1.62m）と、測れたら現実の床で高さを決め直す
+      // 12/19 本人：床合わせは「ここを正面」にまとめた（押して2秒後の頭の場所・向き・高さで置き直す）。ボタンはなくした   // 12/17：立った状態で押す。今の頭（目 1.62m）と、測れたら現実の床で高さを決め直す
       btn("front", -P, 2 * P, () => (this.placeInfo && this.placeInfo.front ? "客席へ " + this.placeInfo.front : "ここを正面")),   // 12/17：押して 2 秒後（手首から目を離して客席を向いたところ）の場所と向きに舞台を置き直す
       btn("up", -2 * P, 0, () => "↑"),
       btn("down", -2 * P, -P, () => "↓"),
