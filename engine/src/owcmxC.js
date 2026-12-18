@@ -10,7 +10,7 @@ const OX = -1, OZ = -18, TH = -105, GY = 0.05;   // 場所の原点・向き（�
 const EYH = 1.72, EYZ = 6;
 const KOMA = "#d99a5b", KOMA2 = "#8fb3c9", LAN = "#ffb347";
 const CAM = {   // 各ページのカメラ（場所の中の座標。y は砂の面から）と縮尺
-  84: [-3.2, EYH, 9.6, 1], 85: [-2.0, EYH, 6.5, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
+  84: [-3.2, EYH, 12.4, 1], 85: [-2.0, EYH, 6.5, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
 };
 
 export function buildCmxC(w, A) {
@@ -18,7 +18,7 @@ export function buildCmxC(w, A) {
   const low = KIT.low, FX = w.FX, YA = new V3(0, 1, 0);
   if (!MOODS.yatai) MOODS.yatai = { ...MOODS.night, fog: 0.014, hemi: 0.82 };
   const L = (x, y, z) => new V3(x, y + GY, z).applyAxisAngle(YA, TH * RAD).add(new V3(OX, 0, OZ));
-  for (const id of [84, 85, 86, 87, 88]) { const c = CAM[id], s = c[3]; A(id, L(c[0], c[1] - EYH * s, c[2] - EYZ * s), TH, "yatai", { ux: 0, hz: -3.6, sig: s, sway: id === 87 ? 0.6 : 1 }); }
+  for (const id of [84, 85, 86, 87, 88]) { const c = CAM[id], s = c[3]; A(id, L(c[0], c[1] - EYH * s, c[2] - EYZ * s), TH, "yatai", { ux: id === 84 ? 0.26 : 0, hz: -3.6, sig: s, sway: id === 87 ? 0.6 : 1 }); }
 
   const g0 = w.place(OX, 0, OZ, TH, { r: 220, only: [84, 85, 86, 87, 88] }), g = grp(g0, 0, GY, 0);
   const st = { b: 0, push: 0, part: 0, lamp: 0.12, shell: 0, fuse: 0, fw: 0, fwPh: null, t13: -99 };   // 動く物の状態（遷移の fx が書き、止まっているときはページから決める）
@@ -55,6 +55,26 @@ export function buildCmxC(w, A) {
   const keeper = koma(g, 1.42, -0.8, KOMA, 1.08), arm = grp(keeper, 0, 1.2, 0), armM = cyl(arm, 0.035, 0.04, 0.46, KOMA, 0, 0, 0, 8); armM.rotation.x = PI / 2; armM.position.set(0, 0, 0.36);
   // のれんの奥で受け取る係（作業スレッドの1人）
   const recv = koma(g, 1.2, -2.5, KOMA2, 0.92);
+  // 12/19 朝 本人「図で示すのなら図の説明を入れるべき、前にいる人と後ろにいる人の比喩表現の説明」：09 の図の札（人の頭の上に、細い線でつなぐ）。
+  // 文字は 09 の画面の【中】と同じ言葉。09 のあいだだけ濃く、09 を出入りする遷移で薄くなる
+  const signs = [];
+  const sign = (who, l1, l2, x, y, z, a, b) => {
+    const cv = document.createElement("canvas"), W = 1024, H = 300; cv.width = W; cv.height = H; const c = cv.getContext("2d");
+    c.fillStyle = "rgba(18,22,30,0.88)"; c.beginPath(); c.roundRect(6, 6, W - 12, H - 12, 36); c.fill(); c.strokeStyle = "#ffd27a"; c.lineWidth = 8; c.stroke();
+    c.fillStyle = "#ffd27a"; c.font = "900 92px 'Noto Sans JP', sans-serif"; c.textBaseline = "middle"; c.fillText(l1, 48, 96);
+    c.fillStyle = "#ffffff"; c.font = "800 84px 'Noto Sans JP', sans-serif"; c.fillText(l2, 48, 210);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false, fog: false });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2 * H / W), mat); pl.position.set(x, y, z); pl.renderOrder = 5; g.add(pl);
+    const lm = new THREE.LineBasicMaterial({ color: "#ffd27a", transparent: true, toneMapped: false, fog: false });
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(...a), new V3(...b)]), lm); g.add(ln);
+    signs.push({ mats: [mat, lm], objs: [pl, ln] });
+  };
+  sign("front", "前にいる人", "話し相手のClaude", -0.75, 1.72, 0.45, [0.35, 1.62, 0.45], [1.22, 1.55, -0.62]);
+  sign("back", "後ろにいる人", "作業スレッドのClaude", 1.2, 3.3, -2.5, [1.2, 2.97, -2.5], [1.2, 1.72, -2.5]);
+  w.idles.push((t, W) => { const tr = W.tr; let a = 0;
+    if (!tr) a = W.id === 84 ? 1 : 0; else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = smooth((k - 0.35) / 0.5); }
+    for (const s of signs) { for (const o of s.objs) o.visible = a > 0.003; for (const m of s.mats) m.opacity = a; } });
   // 頼んだ絵（色の板）と、届いた紙きれ
   const board = grp(g); { const cs = ["#ff8a8a", "#8ad0ff", "#ffe08a", "#9aff9a"]; box(board, 0.46, 0.34, 0.016, "#f4f1e8", 0, -0.17, 0); cs.forEach((c, i) => box(board, 0.2, 0.14, 0.02, M(c, { e: 0.35 }), (i % 2 ? 0.105 : -0.105), (i < 2 ? 0.01 : -0.15), 0)); }
   const scrap = box(g, 0.2, 0.004, 0.14, M("#f3efe2", { e: 0.3 }), 0, 0, 0);

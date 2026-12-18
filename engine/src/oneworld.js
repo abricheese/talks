@@ -74,7 +74,7 @@ export class OneWorld {
   stateOf(id) {
     const a = this.A[id] || this.A[1], hz = a.hz ?? -4;
     const port = this.view && this.view.portrait;   // 縦の画面は、文字の下の空きに見えるよう世界を下げる
-    const S = { p: a.p.clone(), yaw: a.yaw * RAD, pitch: (a.pitch || 0) * RAD, sig: a.sig || 1, o: port && a.port ? new V3(a.port.ox, a.port.oy, 0) : new V3(this.hx(hz, a.ux) + (a.ox || 0), (a.oy || 0) - (port ? (a.map ? 6.3 : 1.7) : 0), a.map ? hz : 0), hz, sway: a.sway ?? 1 };
+    const S = { p: a.p.clone(), yaw: a.yaw * RAD, pitch: (a.pitch || 0) * RAD, sig: a.sig || 1, o: port && a.port ? new V3(a.port.ox, a.port.oy, 0) : new V3(this.hx(hz, a.ux) + (a.ox || 0), (a.oy || 0) - (port ? (a.map ? 6.3 : 1.7) : 0), a.map ? hz : 0), hz, sway: typeof window !== "undefined" && window.DECK && window.DECK.noSway ? 0 : a.sway ?? 1 };   // 12/19 朝 本人「止まってるスライドのページで動く必要はない」：deck.noSway で止まっているあいだの揺れをなくす
     if (a.near) {   // 12/1 本人「横に動くとき、背景に比べてカメラ映像だけすごく速い」：世界をカメラの目を中心に縮めて近づける（止まった絵は同じまま、横に動く距離だけが短くなる）
       const k = a.near; S.sig /= k; S.o.set(k * S.o.x, (1 - k) * EYE.y + k * S.o.y, (1 - k) * EYE.z + k * S.o.z);
     }
