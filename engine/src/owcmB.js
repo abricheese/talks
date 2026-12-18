@@ -358,11 +358,11 @@ export function buildCmB(w, A, { O, camAt }) {
   // ================= つなぎ
   // 65→66：その場で180度振り返る（目の位置は動かない。ゆっくり、行き過ぎない）。話が台本から例えに変わる所で、この発表でただ1回の回転
   const stay = (S, e, W, tr) => { const C = camAt(tr.SA).lerp(camAt(tr.SB), e); S.p.copy(C).sub(new V3(-S.o.x, 1.72 - S.o.y, 6 - S.o.z).multiplyScalar(S.sig).applyAxisAngle(Y, S.yaw)); };
-  FX["65>66"] = { hop: 0, dur: 3800, cam: stay, m0: 0.25, m1: 0.5, uiWorld: 1 };
+  FX["65>66"] = { hop: 0, dur: 1500, cam: stay, m0: 0.25, m1: 0.5, uiWorld: 1 };
   // 66→67：真上へクレーンアップ（セットの上は天井のない吹き抜け。中2階の床の縁から 3.2m 手前をまっすぐ上がる）
-  FX["66>67"] = { hop: 0, dur: 3000, m0: 0.3, m1: 0.4, uiWorld: 1 };
+  FX["66>67"] = { hop: 0, dur: 1300, m0: 0.3, m1: 0.4, uiWorld: 1 };
   // 67→68：高さを変えずに右へまっすぐ横移動。仕切りの手前のラックの陰から、隣の作業場へ
-  FX["67>68"] = { hop: 0, dur: 2800, m0: 0.35, m1: 0.3, uiWorld: 1 };
+  FX["67>68"] = { hop: 0, dur: 1300, m0: 0.35, m1: 0.3, uiWorld: 1 };
   // 68→69：部材の棚が左右に開いて、奥の白い一角へまっすぐ進む（行き先 69 は区画 C。作業場の奥の壁の向こうに、同じ床の高さでつづく）。
   //   カメラは止まったまま、台車と可動棚がゆっくり左右へ退く（u 0.02〜0.44）。開いた通路を、高さも向きも変えずにまっすぐ前へ進み（u 0.3〜1）、69 の目で止まる。
   //   なぜ：3D の部材をどけたら、残るのは平らなスライド＝3D じゃなくても使える作り方。69 の文字は、カメラが開口に近づくころ（u 0.6〜0.9）に濃くなる
@@ -372,7 +372,7 @@ export function buildCmB(w, A, { O, camAt }) {
     const vc = sm5((u - 0.02) / 0.36), vr = sm5((u - 0.06) / 0.38);
     for (const c of carts) c.t.position.x = c.x0 + c.dx * vc; for (const r of racks) r.t.position.x = r.x0 + r.dx * vr; };
   w.idles.push(() => { const tr = w.tr; if (tr && tr.F === 68 && tr.T === 69) setOpen(w.u ?? 0); else setOpen(w.id === 69 || w.id === 70 ? 1 : 0); });
-  FX["68>69"] = { hop: 0, flat: 1, dur: 5400, m0: 0.45, m1: 0.45, uiWorld: 1, uiArr: [0.6, 0.3], cam: (S, e, w2, tr) => {
+  FX["68>69"] = { hop: 0, flat: 1, dur: 1800, m0: 0.45, m1: 0.45, uiWorld: 1, uiArr: [0.6, 0.3], cam: (S, e, w2, tr) => {
     const g2 = inOut(Math.max(0, Math.min(1, ((w2.u ?? 0) - 0.3) / 0.7))), C = camAt(tr.SA).lerp(camAt(tr.SB), g2);
     S.sig = 1; S.yaw = tr.SA.yaw; S.pitch = tr.SA.pitch + (tr.SB.pitch - tr.SA.pitch) * g2; S.o.copy(tr.SA.o).lerp(tr.SB.o, g2);
     S.p.copy(C).sub(new V3(-S.o.x, 1.72 - S.o.y, 6 - S.o.z).applyAxisAngle(Y, S.yaw));

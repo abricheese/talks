@@ -38,8 +38,17 @@ function apply() {
 function report() { bus.local({ type: "health", health: { ...health, fs: Boolean(document.fullscreenElement), size: [innerWidth, innerHeight], v: window.__V || undefined }, embed }); }
 addEventListener("resize", () => { clearTimeout(report.t); report.t = setTimeout(report, 200); });
 
+// 12/18 本人：作っている間は指摘しやすいようにページ番号を出す（deck.pageNumbers、N キーで出し入れ）
+let pgno = null;
+function showPgno() {
+  if (!deck.pageNumbers) return;
+  if (!pgno) { pgno = document.createElement("div"); pgno.id = "pgno"; Object.assign(pgno.style, { position: "absolute", right: "14px", bottom: "10px", zIndex: 50, font: "700 18px/1 sans-serif", color: "rgba(255,255,255,.55)", textShadow: "0 1px 3px rgba(0,0,0,.6)", pointerEvents: "none" }); const st = $("#stage"); if (st) st.append(pgno); }
+  pgno.textContent = String(k + 1).padStart(2, "0");
+  pgno.style.display = store("xrk26-pgno" + NS) === "0" ? "none" : "";
+}
 function show(nk) {
   k = clampK(nk);
+  showPgno();
   if (!embed) store("xrk26-k" + NS, String(k));
   stage.go(k);
   recorder.page(k);
@@ -305,6 +314,7 @@ function main() {
   window.__stage = stage;
   { const pb = $("#mirror .pick"); if (pb) pb.addEventListener("click", pickMirrorHere); }
   stage.go(k, true);
+  showPgno();
   buildQr();
   apply();
 
@@ -322,6 +332,7 @@ function main() {
     if (d) { e.preventDefault(); show(k + d); bus.go(k); return; }
     const key = e.key.toLowerCase();
     if (key === "f") toggleFs();
+    else if (key === "n" && deck.pageNumbers) { store("xrk26-pgno" + NS, store("xrk26-pgno" + NS) === "0" ? "1" : "0"); showPgno(); }
     else if (key === "a") { feat.mirror = !feat.mirror; apply(); bus.local({ type: "feat-changed", feat }); }
     else if (key === "v") pickMirrorHere();
     else if (key === "x") { feat.feed = feat.feed === "off" ? "auto" : "off"; apply(); bus.local({ type: "feat-changed", feat }); }

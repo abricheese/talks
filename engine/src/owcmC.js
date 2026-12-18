@@ -124,7 +124,7 @@ export function buildCmC(w, A, { O, camAt }) {
   w.idles.push(() => { const tr = w.tr; if (tr && tr.F === 69 && tr.T === 70) setOpen(clamp(((w.u ?? 0) - 0.14) / 0.3)); else setOpen(w.id === 70 ? 1 : 0); });
   const WC = W(WX[EXIT], 0, ZW);
   // uiArr：70 の文字と QR は、カメラが窓を抜けるころ（u 0.5〜0.8）に濃くなる（窓が開き始めたころから窓の中に小さく浮いて見えないように）
-  w.FX["69>70"] = { uiWorld: 1, hop: 0, flat: 1, dur: 3400, uiArr: [0.5, 0.3], cam: (S, e, w2, tr) => {
+  w.FX["69>70"] = { uiWorld: 1, hop: 0, flat: 1, dur: 1500, uiArr: [0.5, 0.3], cam: (S, e, w2, tr) => {
     const CA = camAt(tr.SA), CB = camAt(tr.SB), cy = O.y + Math.max(WS + 0.5, Math.min(WT - 0.45, (CA.y + CB.y) / 2 - O.y));
     const Wc = new V3(WC.x, cy, WC.z), P = Wc.clone().multiplyScalar(2).sub(CA.clone().add(CB).multiplyScalar(0.5));
     const C = CA.clone().multiplyScalar((1 - e) * (1 - e)).add(P.multiplyScalar(2 * e * (1 - e))).add(CB.clone().multiplyScalar(e * e));

@@ -318,10 +318,10 @@ export function buildCmA(w, A, { O, camAt }) {
     S.sig = sig; S.yaw = SA.yaw; S.pitch = lerp(SA.pitch, SB.pitch, e); S.o.copy(SA.o).lerp(SB.o, e); const C = CA.lerp(CB, f);
     S.p.copy(C).sub(new V3(-S.o.x, 1.72 - S.o.y, 6 - S.o.z).multiplyScalar(sig).applyAxisAngle(new V3(0, 1, 0), S.yaw)); };
   // 表紙→61：表紙が崩れたとき、裏にはもう山道と文字。少し上から、山道の立ち位置へ滑らかに降りる
-  FX["0>61"] = { dur: 2200, hop: 0, m0: 0, m1: 1 };
+  FX["0>61"] = { dur: 1200, hop: 0, m0: 0, m1: 1 };
   { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const tr = w.tr; if (tr && tr.F === 0 && tr.T === 61 && idx === tr.kT) return 1; return ua(idx); }; }   // 表紙の板の裏の 61 の文字は、崩れはじめた時点でもうある（後から出さない）
   // 61→62：登山道をまっすぐ登る。霧を抜けると景色が開ける
-  FX["61>62"] = { uiWorld: 1, hop: 0, dur: 3400, cam: line, m0: 0.3, m1: 0.6 };
+  FX["61>62"] = { uiWorld: 1, hop: 0, dur: 1400, cam: line, m0: 0.3, m1: 0.6 };
   // 山なりに飛んで会場へ（62→63、新03がないときは 61→63）。向きは変えない。横はまっすぐ（行き過ぎない）、高さは斜め上へ上がって
   // いちばん高い所（PEAK）で雲海と山を越え、斜め下へ降りてホールの扉の高さで水平になる。飛ぶあいだは世界を縮めて（sig）遠くまで描き、
   // 霧は世界の距離（m）で決める（描く範囲の端の物が急に出てこない）。空は夕方→夜→ホールの中の光
@@ -350,11 +350,11 @@ export function buildCmA(w, A, { O, camAt }) {
     skirt.visible = k > 0.002; skirt.material.opacity = k; skirt.material.color.copy(W.mood.horC);
     skirt.position.copy(st.C).sub(skirtG.position); skirt.scale.setScalar(0.9 * 80 * st.sig);
   };
-  { const fx = flyFx(ridge ? "cmRidge" : "cmMist"); FX[(ridge ? 62 : 61) + ">63"] = { uiWorld: 1, hop: 0, dur: 4800, cam: fly, fx: (u, W, tr, end) => { if (end) { skirt.visible = false; return; } fx(u, W, tr); } }; }
+  { const fx = flyFx(ridge ? "cmRidge" : "cmMist"); FX[(ridge ? 62 : 61) + ">63"] = { uiWorld: 1, hop: 0, dur: 1900, cam: fly, fx: (u, W, tr, end) => { if (end) { skirt.visible = false; return; } fx(u, W, tr); } }; }
   // 63→64：高さを変えず右へまっすぐ。寄せてある黒幕の開いた所を通って袖へ
-  FX["63>64"] = { uiWorld: 1, hop: 0, dur: 2600, cam: line, m0: 0.35, m1: 0.4 };
+  FX["63>64"] = { uiWorld: 1, hop: 0, dur: 1300, cam: line, m0: 0.35, m1: 0.4 };
   // 64→65：左のモニター（スライド作成）の画面に入る。入る前はチャットの画面のまま。寄っていく途中でチャットが薄れ、65 の世界が映る
   const P = w.makePortal(portalScreen, [], 65, {});   // 止まっているあいだは描かない（host なし）＝次の世界を先に見せない
-  FX["64>65"] = { type: "PORTAL", portal: P, dur: 3200, fx: u => { const k = 1 - smooth((u - 0.18) / 0.3); chats[0].material.opacity = k; chats[0].visible = k > 0.002; } };
+  FX["64>65"] = { type: "PORTAL", portal: P, dur: 1500, fx: u => { const k = 1 - smooth((u - 0.18) / 0.3); chats[0].material.opacity = k; chats[0].visible = k > 0.002; } };
   w.cmA = { ridge, nAt, hgt: (x, z) => O.y + hgt(x - O.x, z - O.z), flyY, O: O.clone(), H: at(HX, HY, HZ), PEAK };   // 確認用
 }
