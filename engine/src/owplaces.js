@@ -304,6 +304,7 @@ export function buildPlaces(w, A) {
     const moon = sph(g, 2.6, M("#fff3c8", { basic: true, nofog: true }), -21, 16, -46); w.item(24, moon);
     const lans = [...Array(low ? 5 : 9)].map((_, i) => { const l = keepY(lantern(g, -1 + (i * 2.3) % 12, 1.4 + (i * 0.7) % 2.6, -5 - (i * 1.9) % 9, "#ffb347", 0.14)); w.item(24, l, 0.1 + i * 0.05); w.item(23, grp(null)); return l; });
     w.idles.push(t => lans.forEach((l, i) => { if (l.visible) bob(l, t, 0.25, 6 + (i % 4), i); }));
+    w.end24Moon = moon; w.end24Lans = lans;   // 12/19 版の 05（owcmxB.js）が、この月とちょうちんを 630 に組む
     A(23, new V3(-4, 0, 3), -90, "night", { hz: -3.6 });
     // 12/1 本人：おわり（24）は締め（23）と同じ立ち位置。カメラは動かず、まわりの世界だけが変わる（花火が終わって静かな夜になり、桜島のうしろから大きな月がのぼり、ちょうちんが浮かび上がる）
     A(24, new V3(-4, 0, -9.5), -90, "night", { hz: -3.6 });   // 12/1 本人：浜にそって真横へ12.5m（切り抜きが片側から出ていってから、反対側から次が入る）
