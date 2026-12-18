@@ -63,7 +63,7 @@ export function buildCmxC(w, A) {
   { const poles = [[-2.3, 0.35, 2.3], [-5, 3.5, 2.7], [-8.6, 7.2, 2.7], [-12.4, 10.4, 2.7], [-16.5, 13, 2.7]];
     poles.slice(1).forEach(q => cyl(g, 0.04, 0.05, q[2], "#555a66", q[0], 0, q[1], 6));
     for (let k = 0; k < poles.length - 1; k++) { const a = poles[k], b = poles[k + 1], n = 4; for (let i = 1; i <= n; i++) { const u = i / (n + 1), sag = 0.45 * Math.sin(PI * u); eave.push(lantern(g, lerp(a[0], b[0], u), lerp(a[2], b[2], u) - sag - 0.2, lerp(a[1], b[1], u), i % 2 ? LAN : "#ff8f3a", 0.14)); } }
-    nobori(g, 3.3, 1.3, "#ff7a1a", 2.9, -0.3); nobori(g, 4.1, 2.6, "#f4ead6", 2.9, 0.2); nobori(g, -4.9, 5.3, "#e6247d", 2.9, 0.5);   /* 12→13 で引くカメラの道（x -6.6 あたり）から離す */
+    nobori(g, 3.3, 1.3, "#ff7a1a", 2.9, -0.3); nobori(g, 4.1, 2.6, "#f4ead6", 2.9, 0.2); nobori(g, 5.0, 3.7, "#e6247d", 2.9, 0.5);   /* 左にあると 12→13 で引くカメラの道と 09 の画面に入るので、ほかの2本と同じ右側へ */
     box(g, 0.6, 0.5, 0.6, "#7a5a3c", 3.3, 0, -3.4); box(g, 0.5, 0.42, 0.5, "#8a6a48", 3.25, 0.5, -3.45); box(g, 0.6, 0.5, 0.6, "#6b4a32", 4.0, 0, -3.1);
   }
   const stallL = new THREE.PointLight("#ffb060", 9, 16, 1.6); stallL.position.set(0, 2.05, 0.1); g.add(stallL);
@@ -188,7 +188,7 @@ export function buildCmxC(w, A) {
   // 11→12 作業台の上へ小さくなる（1.2秒）：台の天板へ降りながら寄る
   FX["86>87"] = { dur: 1200, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.35, 0.7, 0.06, 0.38], keepDur: true };
   // 12→13 花火玉がもう一度上がる（1.5秒）：導火線に火花 → 元の大きさへまっすぐ引くと、屋台越しに光の筋が上がり、ひらく
-  FX["87>88"] = { dur: 1500, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.8, 0.97, 0.45, 0.75], keepDur: true, fx: (u, W, tr, end) => {   // uiFade：13 の文字とQRは、引いていくカメラのうしろから大きく入ってこないよう、置き場所の近くまで引いてから濃くなる
+  FX["87>88"] = { dur: 1500, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.86, 0.98, 0.45, 0.75], keepDur: true, fx: (u, W, tr, end) => {   // uiFade：13 の文字とQRは、引いていくカメラのうしろから大きく入ってこないよう、置き場所の近くまで引いてから濃くなる
     if (end) { st.fuse = 0; st.shell = u > 0.5 ? 1 : 0; st.fw = u > 0.5 ? 1 : 0; st.fwPh = null; if (u > 0.5) st.t13 = W.now / 1000; return; }
     st.fuse = u < 0.16 ? 1 : 0; st.shell = clamp01((u - 0.12) / 0.5); st.fw = smooth((u - 0.58) / 0.06); st.fwPh = 0.3 * clamp01((u - 0.6) / 0.4);   // 引きの半ば（u 0.6）で上がりきってひらく
   } };
