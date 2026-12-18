@@ -14,6 +14,7 @@ const CAM = {   // 各ページのカメラ（場所の中の座標。y は砂�
 };
 
 export function buildCmxC(w, A) {
+  if (typeof location !== "undefined" && /[?&]dbg3/.test(location.search)) window.__T3 = THREE;   // すり抜けの点検用（?dbg3 のときだけ）
   const low = KIT.low, FX = w.FX, YA = new V3(0, 1, 0);
   if (!MOODS.yatai) MOODS.yatai = { ...MOODS.night, fog: 0.014, hemi: 0.82 };
   const L = (x, y, z) => new V3(x, y + GY, z).applyAxisAngle(YA, TH * RAD).add(new V3(OX, 0, OZ));
@@ -62,7 +63,7 @@ export function buildCmxC(w, A) {
   { const poles = [[-2.3, 0.35, 2.3], [-5, 3.5, 2.7], [-8.6, 7.2, 2.7], [-12.4, 10.4, 2.7], [-16.5, 13, 2.7]];
     poles.slice(1).forEach(q => cyl(g, 0.04, 0.05, q[2], "#555a66", q[0], 0, q[1], 6));
     for (let k = 0; k < poles.length - 1; k++) { const a = poles[k], b = poles[k + 1], n = 4; for (let i = 1; i <= n; i++) { const u = i / (n + 1), sag = 0.45 * Math.sin(PI * u); eave.push(lantern(g, lerp(a[0], b[0], u), lerp(a[2], b[2], u) - sag - 0.2, lerp(a[1], b[1], u), i % 2 ? LAN : "#ff8f3a", 0.14)); } }
-    nobori(g, 3.3, 1.3, "#ff7a1a", 2.9, -0.3); nobori(g, 4.1, 2.6, "#f4ead6", 2.9, 0.2); nobori(g, -6.4, 5.6, "#e6247d", 2.9, 0.5);
+    nobori(g, 3.3, 1.3, "#ff7a1a", 2.9, -0.3); nobori(g, 4.1, 2.6, "#f4ead6", 2.9, 0.2); nobori(g, -4.9, 5.3, "#e6247d", 2.9, 0.5);   /* 12→13 で引くカメラの道（x -6.6 あたり）から離す */
     box(g, 0.6, 0.5, 0.6, "#7a5a3c", 3.3, 0, -3.4); box(g, 0.5, 0.42, 0.5, "#8a6a48", 3.25, 0.5, -3.45); box(g, 0.6, 0.5, 0.6, "#6b4a32", 4.0, 0, -3.1);
   }
   const stallL = new THREE.PointLight("#ffb060", 9, 16, 1.6); stallL.position.set(0, 2.05, 0.1); g.add(stallL);
@@ -152,7 +153,7 @@ export function buildCmxC(w, A) {
     { const s = st.shell, up = smooth(s / 0.82), fly = s >= 0.02 && s < 0.86; shell.visible = s < 0.02;
       const fz = st.fuse > 0.01 && s < 0.02; spark.visible = fz || fly; trail.visible = fly;
       if (fz) { spark.position.set(SH.x + 0.03, SH.y + 0.062, SH.z); spark.scale.setScalar(0.007 * (0.7 + 0.5 * Math.abs(Math.sin(t * 31)))); }
-      else if (fly) { const e = 1 - Math.pow(1 - clamp01(s / 0.84), 2.2), r = lerp(0.03, 0.16, up); spark.position.set(lerp(SH.x, FTOP.x, e), lerp(SH.y, FTOP.y, e), lerp(SH.z, FTOP.z, e)); spark.scale.setScalar(r); const len = Math.max(0.001, lerp(0.1, 2.4, up) * (1 - smooth((s - 0.7) / 0.14))); trail.position.set(spark.position.x, spark.position.y - len / 2, spark.position.z); trail.scale.set(r * 0.8, len, r * 0.8); } }
+      else if (fly) { const e = 1 - Math.pow(1 - clamp01(s / 0.84), 2.2), r = lerp(0.03, 0.26, up); spark.position.set(lerp(SH.x, FTOP.x, e), lerp(SH.y, FTOP.y, e), lerp(SH.z, FTOP.z, e)); spark.scale.setScalar(r); const len = Math.max(0.001, lerp(0.1, 3.8, up) * (1 - smooth((s - 0.7) / 0.14))); trail.position.set(spark.position.x, spark.position.y - len / 2, spark.position.z); trail.scale.set(r * 0.8, len, r * 0.8); } }
     // 花火：着く直前にひらき、そのまま回りつづける
     { const k = st.fw, late = smooth((t - st.t13) / 0.9); fws.forEach((f, i) => { f.pts.visible = k > 0.001 && !(st.fwPh != null && i > 0); if (!f.pts.visible) return;
       const ph = st.fwPh != null ? st.fwPh : (((t - st.t13) / f.T + (i === 0 ? 0.3 : f.ph)) % 1 + 1) % 1, R = f.R * (1 - Math.pow(1 - ph, 3));
@@ -179,14 +180,16 @@ export function buildCmxC(w, A) {
       carry.scale.setScalar(lerp(_s.x, 1.3, k));
     } };
   // 09→10 頼んだ絵がのれんの向こうで縮む（1.0秒）：カメラは板を追って少し寄るだけ
-  FX["84>85"] = { dur: 1000, hop: 0, linear: 1, flat: 1, uiWorld: 1, keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : clamp01(u / 0.92); st.push = end ? Math.round(u) : smooth((u - 0.8) / 0.2); } };
+  FX["84>85"] = { dur: 1000, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.38, 0.72, 0.05, 0.36], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : clamp01(u / 0.92); st.push = end ? Math.round(u) : smooth((u - 0.8) / 0.2); } };
   // 10→11 のれんを分けて裏へ（1.2秒）：布が左右に開き、そのあいだをまっすぐ進む。裏の作業灯は、くぐるあいだに明るくなる
-  FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, keepDur: true, fx: (u, W, tr, end) => { st.part = end ? 0 : smooth((u - 0.1) / 0.32) * (1 - smooth((u - 0.86) / 0.14)); st.lamp = end ? (u > 0.5 ? 1 : 0.12) : lerp(0.12, 1, smooth((u - 0.35) / 0.4)); } };
+  FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.6, 0.9, 0.04, 0.3], keepDur: true,
+    cam: (S, e) => { S.p.y -= 0.2 * smooth(e / 0.5) * (1 - smooth((e - 0.8) / 0.2)); },   /* 軒のちょうちんの下とのれんを、少しかがんでくぐる（ちょうちんの下すれすれを通っていた） */
+    fx: (u, W, tr, end) => { st.part = end ? 0 : smooth((u - 0.1) / 0.32) * (1 - smooth((u - 0.86) / 0.14)); st.lamp = end ? (u > 0.5 ? 1 : 0.12) : lerp(0.12, 1, smooth((u - 0.35) / 0.4)); } };
   // 11→12 作業台の上へ小さくなる（1.2秒）：台の天板へ降りながら寄る
-  FX["86>87"] = { dur: 1200, hop: 0, flat: 1, uiWorld: 1, keepDur: true };
+  FX["86>87"] = { dur: 1200, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.35, 0.7, 0.06, 0.38], keepDur: true };
   // 12→13 花火玉がもう一度上がる（1.5秒）：導火線に火花 → 元の大きさへまっすぐ引くと、屋台越しに光の筋が上がり、ひらく
-  FX["87>88"] = { dur: 1500, hop: 0, flat: 1, uiWorld: 1, keepDur: true, fx: (u, W, tr, end) => {
+  FX["87>88"] = { dur: 1500, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.8, 0.97, 0.45, 0.75], keepDur: true, fx: (u, W, tr, end) => {   // uiFade：13 の文字とQRは、引いていくカメラのうしろから大きく入ってこないよう、置き場所の近くまで引いてから濃くなる
     if (end) { st.fuse = 0; st.shell = u > 0.5 ? 1 : 0; st.fw = u > 0.5 ? 1 : 0; st.fwPh = null; if (u > 0.5) st.t13 = W.now / 1000; return; }
-    st.fuse = u < 0.2 ? 1 : 0; st.shell = clamp01((u - 0.16) / 0.7); st.fw = smooth((u - 0.82) / 0.06); st.fwPh = 0.3 * clamp01((u - 0.84) / 0.16);
+    st.fuse = u < 0.16 ? 1 : 0; st.shell = clamp01((u - 0.12) / 0.5); st.fw = smooth((u - 0.58) / 0.06); st.fwPh = 0.3 * clamp01((u - 0.6) / 0.4);   // 引きの半ば（u 0.6）で上がりきってひらく
   } };
 }

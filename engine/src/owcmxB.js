@@ -168,17 +168,20 @@ export function buildCmxB(w, A) {
   const gTop = w.place(0, 0, 0, 0, { r: 1e6, smax: 1e6, only: [83, 84] });
   const toW83 = new THREE.Matrix4().makeRotationX(50 * RAD).multiply(new THREE.Matrix4().makeRotationY(90 * RAD)).multiply(new THREE.Matrix4().makeScale(1 / 12, 1 / 12, 1 / 12)).multiply(new THREE.Matrix4().makeTranslation(15, 0, 14)).invert();   // 83 の舞台の座標 → 世界
   const topLod = [];
+  // 12/19 朝：08 の文字の札（画面の左〜中央）の真うしろには、スライドの板もちょうちんも置かない（背景はあくまで背景。札の後ろは静かに、道は札の外を通る）
+  const M83 = toW83.clone().invert(), _b = new V3();
+  const behind = (p, mg = 0) => { _b.copy(p).applyMatrix4(M83); const k = 6 / Math.max(0.5, 6 - _b.z), x = _b.x * k, y = 1.72 + (_b.y - 1.72) * k; return x > -2.05 - mg && x < 1.95 + mg && y > 0.42 - mg && y < 3.3 + mg; };
   { const seen = [], pts = [], frame = M("#1e2840", { nofog: true }), face = M("#eef1f8", { e: 0.85, nofog: true }), ink = M("#4b5778", { nofog: true }), ACC = ["#ff8a3d", "#3fd1c4", "#ffd23f", "#e6247d", "#58b7e8"];
     for (const id of w.pages) { const a = w.A[id]; if (id >= 60 || seen.includes(id) || !a || a.map || a.p.y < -5 || Math.abs(a.p.x - 15) > 75 || Math.abs(a.p.z + 5) > 110) continue; seen.push(id);
       const q = new V3(a.p.x, a.p.y + 3.4, a.p.z); let guard = 0; while (pts.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 5.5) && guard++ < 12) q.z += 6;
-      pts.push(q); const b = grp(gTop, q.x, q.y, q.z); b.rotation.order = "YXZ"; b.rotation.set(-0.6, -PI / 2, 0);
+      pts.push(q); if (behind(q, 0.25)) continue; const b = grp(gTop, q.x, q.y, q.z); b.rotation.order = "YXZ"; b.rotation.set(-0.6, -PI / 2, 0);
       box(b, 4.6, 2.75, 0.08, frame, 0, -1.375, -0.05); box(b, 4.3, 2.45, 0.06, face, 0, -1.225, 0); box(b, 2.3, 0.3, 0.02, M(ACC[seen.length % ACC.length], { e: 0.5, nofog: true }), -0.8, 0.55, 0.035); box(b, 1.5, 0.16, 0.02, ink, -1.2, 0.2, 0.035); box(b, 1.9, 0.16, 0.02, ink, -1.0, -0.1, 0.035); box(b, 1.5, 1.0, 0.02, ink, 1.15, -0.85, 0.035);
       const pole = cyl(gTop, 0.05, 0.05, 2.2, frame, q.x, q.y - 3.4, q.z, 6); b.traverse(o => { o.castShadow = false; }); pole.castShadow = false; topLod.push(b, pole); }
     // ちょうちんの道（ページの順）。最後は、おわりの浜から手前（カメラの右下）へ続く
-    const near = new V3(2.55, 0.72, 2.9).applyMatrix4(toW83), step = low ? 11 : 6.5, put = (p, rad) => lantern(gTop, p.x, p.y, p.z, "#ffb347", rad);
-    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], d = a.distanceTo(b), n = Math.max(1, Math.round(d / step)); for (let j = 1; j < n; j++) { const f = j / n, p = a.clone().lerp(b, f); p.y += Math.sin(PI * f) * Math.min(5, d * 0.1) - 0.4; topLod.push(put(p, 0.75)); } }
-    if (pts.length) { const a = pts[pts.length - 1]; for (let j = 1; j <= 5; j++) { const f = j / 6, p = a.clone().lerp(near, f); p.y += Math.sin(PI * f) * 4; topLod.push(put(p, 0.75)); } }
-    w.cmxLan83 = put(near, 0.95);   // 08→09 で画面を横切る1個（C 担当が動かす）。THREE.Group、世界の座標（W のすぐ下の、回していない場所の中）。ここでは大きさも場所も毎フレームは触らない
+    const near = new V3(2.55, 0.72, 2.9).applyMatrix4(toW83), step = low ? 11 : 6.5, put0 = (p, rad) => lantern(gTop, p.x, p.y, p.z, "#ffb347", rad), put = (p, rad) => behind(p, 0.1) ? gTop : put0(p, rad);
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], d = a.distanceTo(b), n = Math.max(1, Math.round(d / step)); for (let j = 1; j < n; j++) { const f = j / n, p = a.clone().lerp(b, f); p.y += Math.sin(PI * f) * Math.min(5, d * 0.1) - 0.4; { const o = put(p, 0.75); if (o !== gTop) topLod.push(o); } } }
+    if (pts.length) { const a = pts[pts.length - 1]; for (let j = 1; j <= 5; j++) { const f = j / 6, p = a.clone().lerp(near, f); p.y += Math.sin(PI * f) * 4; const o = put(p, 0.75); if (o !== gTop) topLod.push(o); } }
+    w.cmxLan83 = put0(near, 0.95);   // 08→09 で画面を横切る1個（C 担当が動かす）。THREE.Group、世界の座標（W のすぐ下の、回していない場所の中）。ここでは大きさも場所も毎フレームは触らない
     w.cmxLan83.userData.home = near.clone();
   }
   topLod.forEach(o => { o.userData.s0 = o.scale.clone(); });
