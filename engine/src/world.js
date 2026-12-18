@@ -1376,16 +1376,21 @@ function drawSlide2d(ctx, W, H, s, u, x, font) {
   const lines = (s.screen || []).map((t, j) => { const m = /^【(大|中|小)】/.exec(t); return { lv: m ? m[1] : LJ[s.lv && s.lv[j]] || "中", t: t.replace(/^【(大|中|小)】/, "") }; });
   const ph = s.slideImg && s.slideImg.complete && s.slideImg.naturalWidth ? s.slideImg : null;
   const right = ph ? W * 0.5 : W - x;
-  ctx.fillStyle = "#1f6f62"; ctx.fillRect(x, H * 0.14, 90 * u, 10 * u);
-  let y = H * 0.14 + 46 * u; ctx.textBaseline = "top";
-  // 長い行は文節（読点・助詞のあと）で折る：ここでは収まる幅まで縮めず、まず「：」のあとで折る
-  for (const L of lines) {
-    let fz = big * (LV[L.lv] || 0.6); const w8 = L.lv === "大" ? 900 : 700;
-    ctx.font = `${w8} ${fz}px ${font}`; ctx.fillStyle = L.lv === "大" ? "#14181c" : "#2c3338";
-    const parts = ctx.measureText(L.t).width > right - x && L.t.includes("：") ? [L.t.slice(0, L.t.indexOf("：") + 1), "　" + L.t.slice(L.t.indexOf("：") + 1)] : [L.t];
-    for (const p of parts) { let f = fz; while (ctx.measureText(p).width > right - x && f > 20) { f -= 2; ctx.font = `${w8} ${f}px ${font}`; } ctx.fillText(p, x - (L.lv === "大" ? 4 * u : 0), y); y += f * 1.35; ctx.font = `${w8} ${fz}px ${font}`; }
-    y += L.lv === "大" ? fz * 0.45 : fz * 0.3;
-  }
+  // 12/19：左下は登壇者とQRの場所なので、文字は画面の上 68% までに収める（はみ出すなら全体を少しずつ縮める）
+  const lay = (sc, draw) => {
+    const top = H * 0.11; if (draw) { ctx.fillStyle = "#1f6f62"; ctx.fillRect(x, top, 90 * u, 10 * u); }
+    let y = top + 46 * u; ctx.textBaseline = "top";
+    for (const L of lines) {
+      const fz = big * sc * (LV[L.lv] || 0.6), w8 = L.lv === "大" ? 900 : 700;
+      ctx.font = `${w8} ${fz}px ${font}`; ctx.fillStyle = L.lv === "大" ? "#14181c" : "#2c3338";
+      const parts = ctx.measureText(L.t).width > right - x && L.t.includes("：") ? [L.t.slice(0, L.t.indexOf("：") + 1), "　" + L.t.slice(L.t.indexOf("：") + 1)] : [L.t];
+      for (const p of parts) { let f = fz; while (ctx.measureText(p).width > right - x && f > 20) { f -= 2; ctx.font = `${w8} ${f}px ${font}`; } if (draw) ctx.fillText(p, x - (L.lv === "大" ? 4 * u : 0), y); y += f * 1.3; ctx.font = `${w8} ${fz}px ${font}`; }
+      y += L.lv === "大" ? fz * 0.4 : fz * 0.25;
+    }
+    return y;
+  };
+  let sc = 1; while (sc > 0.6 && lay(sc, false) > H * 0.68) sc -= 0.04;
+  lay(sc, true);
   if (ph) {   // 右に写真（枠に合わせて切り抜く。縦横比は変えない）
     const bx = W * 0.54, by = H * 0.14, bw = W * 0.4, bh = H * 0.62, ar = ph.naturalWidth / ph.naturalHeight, br = bw / bh;
     let sw = ph.naturalWidth, sh = ph.naturalHeight, sx = 0, sy = 0; if (ar > br) { sw = sh * br; sx = (ph.naturalWidth - sw) / 2; } else { sh = sw / br; sy = (ph.naturalHeight - sh) / 2; }
