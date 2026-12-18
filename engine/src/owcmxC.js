@@ -32,7 +32,7 @@ export function buildCmxC(w, A) {
   { const rf = grp(g, 0, 2.5, -0.95); rf.rotation.x = 0.07; box(rf, 5.0, 0.1, 3.1, "#7a3b3b", 0, 0, 0); box(rf, 5.0, 0.26, 0.05, "#b3202c", 0, -0.26, 1.55); for (let i = 0; i < 10; i++) if (i % 2) box(rf, 0.5, 0.26, 0.052, "#f4ead6", -2.25 + i * 0.5, -0.26, 1.55); }
   box(g, 4.6, 0.08, 0.08, WOOD, 0, 2.3, 0.35); box(g, 4.6, 0.08, 0.08, WOOD, 0, 2.3, -2.3);
   for (const sx of [-1, 1]) box(g, 0.08, 0.08, 2.65, WOOD, sx * 2.3, 2.3, -0.975);
-  const eave = [...Array(5)].map((_, i) => { const p = grp(g, -1.8 + i * 0.9, 2.3, 0.42); cyl(p, 0.008, 0.008, 0.22, "#2a2222", 0, -0.22, 0, 5); lantern(p, 0, -0.44, 0, LAN, 0.17); return p; });
+  const eave = [...Array(5)].map((_, i) => { const p = grp(g, -1.8 + i * 0.9, 2.3, 0.42); cyl(p, 0.008, 0.008, 0.06, "#2a2222", 0, -0.06, 0, 5); lantern(p, 0, -0.29, 0, LAN, 0.17); return p; });
   box(g, 4.4, 0.84, 0.55, BODY, 0, 0, -0.275); box(g, 4.6, 0.06, 0.7, TOP, 0, 0.84, -0.3);   // お客側の台（上の面 0.9）
   box(g, 4.4, 0.06, 0.9, TOP, 0, 0.84, -1.5); for (const sx of [-1, 1]) for (const z of [-1.12, -1.88]) box(g, 0.07, 0.84, 0.07, WOOD, sx * 2.1, 0, z);   // のれんの下をくぐる受け渡しの棚
   box(g, 4.6, 0.07, 0.07, WOOD, 0, 2.05, -1.25);   // のれんの竿
@@ -49,9 +49,9 @@ export function buildCmxC(w, A) {
   });
 
   // ---- コマ（人形）：円すいの体と丸い頭。腕は短い棒
-  const koma = (par, x, z, col, s = 1) => { const p = grp(par, x, 0, z); cone(p, 0.27 * s, 1.3 * s, col, 0, 0, 0, 18); sph(p, 0.2 * s, col, 0, 1.46 * s, 0); return p; };
+  const koma = (par, x, z, col, s = 1) => { const p = grp(par, x, 0, z); cyl(p, 0.12 * s, 0.28 * s, 1.26 * s, col, 0, 0, 0, 20); sph(p, 0.2 * s, col, 0, 1.44 * s, 0); return p; };
   // 店番（話し相手）：台とのれんのあいだに立つ
-  const keeper = koma(g, 1.42, -0.8, KOMA, 1.08), arm = grp(keeper, 0, 1.2, 0), armM = cyl(arm, 0.035, 0.04, 0.46, KOMA, 0, 0, 0, 8); armM.rotation.x = PI / 2; armM.position.set(0, 0, 0.3);
+  const keeper = koma(g, 1.42, -0.8, KOMA, 1.08), arm = grp(keeper, 0, 1.2, 0), armM = cyl(arm, 0.035, 0.04, 0.46, KOMA, 0, 0, 0, 8); armM.rotation.x = PI / 2; armM.position.set(0, 0, 0.36);
   // のれんの奥で受け取る係（作業スレッドの1人）
   const recv = koma(g, 1.2, -2.5, KOMA2, 0.92);
   // 頼んだ絵（色の板）と、届いた紙きれ
@@ -88,15 +88,15 @@ export function buildCmxC(w, A) {
   const c87 = CAM[87], PX = c87[0], PZ = c87[2];
   const part = (dx, dz) => grp(g, PX + dx, BT, PZ - dz);
   // 紙3：手前の列（文字の下の帯）。立体7：右の2列（手前＝桜島・花火玉・鳥居、奥＝柱・輪・ヤシ・ロケット）
-  [[-0.117, 0.56, 0.1], [-0.031, 0.565, -0.04], [0.055, 0.56, -0.12]].forEach((q, i) => { const p = part(q[0], q[1]); p.rotation.y = q[2]; p.rotation.x = -0.12; box(p, 0.09, 0.055, 0.002, "#eef0f6", 0, 0, 0); box(p, 0.05, 0.008, 0.003, ["#e6247d", "#12a5c5", "#f2b632"][i], -0.014, 0.04, 0.001); for (let k = 0; k < 3; k++) box(p, 0.066 - k * 0.01, 0.004, 0.003, "#aab1c2", -0.006 - k * 0.005, 0.028 - k * 0.009, 0.001); box(p, 0.012, 0.02, 0.012, "#8a6a4a", 0, 0, -0.012); });
-  { let p = part(0.15, 0.65); const m = cone(p, 0.055, 0.075, M("#6a5a52", { flat: true }), 0, 0, 0, 9); m.scale.z = 0.045; cyl(p, 0.062, 0.064, 0.004, "#5f8a55", 0, 0, 0, 16).scale.z = 0.05;
-    p = part(0.2, 0.9); cyl(p, 0.016, 0.016, 0.13, M("#e6247d", { rough: 0.5 }), 0, 0, 0, 12);
-    p = part(0.29, 0.9); tor(p, 0.045, 0.011, M("#f2b632", { rough: 0.5 }), 0, 0.058, 0, 28);
-    p = part(0.38, 0.9); cyl(p, 0.006, 0.008, 0.12, "#8a6a48", 0, 0, 0, 6); for (let i = 0; i < 6; i++) { const l = box(p, 0.06, 0.003, 0.016, M("#3f9a5a", { flat: true }), 0, 0.118, 0); l.rotation.set(0, i * TAU / 6, -0.45); l.position.x += 0.026 * Math.cos(i * TAU / 6); l.position.z -= 0.026 * Math.sin(i * TAU / 6); }
-    p = part(0.34, 0.65); for (const sx of [-1, 1]) cyl(p, 0.007, 0.008, 0.12, "#c8362c", sx * 0.04, 0, 0, 8); box(p, 0.12, 0.012, 0.016, "#c8362c", 0, 0.118, 0); box(p, 0.096, 0.008, 0.012, "#c8362c", 0, 0.094, 0);
-    p = part(0.47, 0.9); cyl(p, 0.016, 0.016, 0.1, "#f4f1e8", 0, 0.012, 0, 12); cone(p, 0.016, 0.035, "#e8452c", 0, 0.112, 0, 12); for (let i = 0; i < 3; i++) { const f = box(p, 0.02, 0.03, 0.003, "#e8452c", 0, 0.012, 0); f.rotation.y = i * TAU / 3; f.position.x = 0.02 * Math.cos(i * TAU / 3); f.position.z = -0.02 * Math.sin(i * TAU / 3); } }
+  [[-0.125, 0.56, 0.1], [-0.02, 0.565, -0.04], [0.085, 0.56, -0.12]].forEach((q, i) => { const p = part(q[0], q[1]); p.rotation.y = q[2]; p.rotation.x = -0.12; box(p, 0.09, 0.055, 0.002, "#eef0f6", 0, 0, 0); box(p, 0.05, 0.008, 0.003, ["#e6247d", "#12a5c5", "#f2b632"][i], -0.014, 0.04, 0.001); for (let k = 0; k < 3; k++) box(p, 0.066 - k * 0.01, 0.004, 0.003, "#aab1c2", -0.006 - k * 0.005, 0.028 - k * 0.009, 0.001); box(p, 0.012, 0.02, 0.012, "#8a6a4a", 0, 0, -0.012); });
+  { let p = part(0.17, 0.63); const m = cone(p, 0.055, 0.075, M("#6a5a52", { flat: true }), 0, 0, 0, 9); m.scale.z = 0.045; cyl(p, 0.062, 0.064, 0.004, "#5f8a55", 0, 0, 0, 16).scale.z = 0.05;
+    p = part(0.21, 0.96); cyl(p, 0.016, 0.016, 0.1, M("#e6247d", { rough: 0.5 }), 0, 0, 0, 12);
+    p = part(0.29, 0.8); tor(p, 0.045, 0.011, M("#f2b632", { rough: 0.5 }), 0, 0.058, 0, 28);
+    p = part(0.435, 0.96); cyl(p, 0.006, 0.008, 0.1, "#8a6a48", 0, 0, 0, 6); for (let i = 0; i < 6; i++) { const l = box(p, 0.06, 0.003, 0.016, M("#3f9a5a", { flat: true }), 0, 0.098, 0); l.rotation.set(0, i * TAU / 6, -0.45); l.position.x += 0.026 * Math.cos(i * TAU / 6); l.position.z -= 0.026 * Math.sin(i * TAU / 6); }
+    p = part(0.43, 0.8); for (const sx of [-1, 1]) cyl(p, 0.007, 0.008, 0.12, "#c8362c", sx * 0.04, 0, 0, 8); box(p, 0.12, 0.012, 0.016, "#c8362c", 0, 0.118, 0); box(p, 0.096, 0.008, 0.012, "#c8362c", 0, 0.094, 0);
+    p = part(0.29, 0.96); cyl(p, 0.016, 0.016, 0.07, "#f4f1e8", 0, 0.012, 0, 12); cone(p, 0.016, 0.03, "#e8452c", 0, 0.082, 0, 12); for (let i = 0; i < 3; i++) { const f = box(p, 0.02, 0.03, 0.003, "#e8452c", 0, 0.012, 0); f.rotation.y = i * TAU / 3; f.position.x = 0.02 * Math.cos(i * TAU / 3); f.position.z = -0.02 * Math.sin(i * TAU / 3); } }
   // 花火玉（導火線つき）。12→13 で火花がつき、上がる
-  const SH = new V3(PX + 0.25, BT + 0.036, PZ - 0.65), shell = grp(g, SH.x, SH.y, SH.z);
+  const SH = new V3(PX + 0.278, BT + 0.036, PZ - 0.63), shell = grp(g, SH.x, SH.y, SH.z);
   sph(shell, 0.036, "#2e3a5c", 0, 0, 0); tor(shell, 0.0362, 0.003, "#c9a43a", 0, 0, 0, 24).rotation.x = PI / 2; { const f = cyl(shell, 0.0025, 0.0025, 0.04, "#c9b89a", 0.012, 0.03, 0, 5); f.rotation.z = -0.5; }
   const spark = sph(g, 1, M("#ffd27a", { e: 3 }), 0, 0, 0); spark.castShadow = false;
   const trail = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.12, 1, 8), M("#ffd27a", { add: true, op: 0.5 })); g.add(trail);
@@ -162,7 +162,7 @@ export function buildCmxC(w, A) {
 
   // ================================================================ つなぎ
   // 08→09 ちょうちんが画面を横切る（1.0秒）：08 の右手前のちょうちんが右から左へ画面を覆い、覆った瞬間に場面が替わる（カメラの長い移動は見せない）
-  FX["83>84"] = { dur: 1000, hop: 0, linear: 1, flat: 1, m0: 0.497, m1: 0.006, uiWorld: 1, keepDur: true,
+  FX["83>84"] = { dur: 1000, hop: 0, linear: 1, flat: 1, m0: 0.497, m1: 0.006, uiWorld: 1, uiFade: [0.52, 0.62, 0.38, 0.48], keepDur: true,
     cam: (S, e, W, tr) => { const B = e >= 0.5 ? tr.SB : tr.SA; S.p.copy(B.p); S.yaw = B.yaw; S.pitch = B.pitch; S.sig = B.sig; S.o.copy(B.o); S.hz = B.hz; S.sway = B.sway; },
     fx: (u, W, tr, end) => {
       const cut = u >= 0.5, L83 = lan83();
