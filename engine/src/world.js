@@ -491,7 +491,7 @@ export class World {
           // colW は数か、札の上の高さ → 幅（写真の横だけ細くする）か、{ full, narrow, line }（下はしが line より下に出る札だけ細く）
           const mk = cW => { const sub = !!(s.sub && s.sub[j]), w = yy > qrBot ? Math.min(cW, cw - v.qrW - F.m * 0.6) : cW;
           const c = l === "big"
-            ? tw(t, { size: z * k, min: z * k * 0.9, maxLines: 3 + XL, maxWidth: w, weight: 900, color: COLORS.warm, plate: { ...PLATE.big, pad: z * 0.32 * pk } })
+            ? tw(t, { size: z * k, min: z * k * 0.9, maxLines: s.bigOneLine ? 1 : 3 + XL, maxWidth: w,   /* 12/19：長いタイトルは1行に（本人の決まり）。s.bigOneLine のページは【大】を1行で入る大きさまで縮める */ weight: 900, color: COLORS.warm, plate: { ...PLATE.big, pad: z * 0.32 * pk } })
             : tw(t, { size: z * k, min: z * k * 0.9, maxLines: (l === "small" ? 3 : 4) + XL, maxWidth: w, weight: 700, plate: { ...PLATE.chip, pad: z * 0.45 * pk } });
           c.sub = sub; c.big = l === "big"; c.want = z * k; return c; };
           const mkK = cW => { if (deck.noIndent) { const c = mk(cW); c.ko = KO ? Math.max(0, KO.y1 - (top - c.height)) : 0; return c; } if (force) { const c = mk(Math.max(0.6, cW - KO.ind)); c.ind = KO.ind; return c; } let c = mk(cW); if (KO && top - c.height < KO.y1) { kill(c); c = mk(Math.max(0.6, cW - KO.ind)); c.ind = KO.ind; } return c; };
@@ -687,8 +687,16 @@ export class World {
       // 12/14 本人「文字サイズで大・中・小を揃える」：QRの下の説明は、いちばん小さくなったものに大きさを揃える（5:4で片方だけ小さくなっていた）
       { const zs = labs.map(c => c.size || TY.small), z = Math.min(...zs); if (Math.max(...zs) - z > 1e-4) labs.forEach((c, j) => { if ((c.size || TY.small) - z > 1e-4) { kill(c); labs[j] = textMesh(ps[j].label, { size: z, maxWidth: B.w * Math.max(QW, 0.31), weight: 700, plate: PLATE.chip, loose: true }); } }); }
       const lh = Math.max(...labs.map(c => c.height)), q = Math.min(B.h - lh - g2, B.w * QW), top = B.y - Math.max(0, (B.h - (q + g2 + lh)) / 2), xs = ps.map((p, j) => B.x + j * (B.w - q) / (ps.length - 1));   // 3つのとき（登壇のあと）は、左はし・真ん中・右はしに等間隔
+      if (ps.every(p => (p.ar || 1) === 1)) {
       photoBox = { x: 0, y: 0, rects: xs.map(x => ({ x, y: -top, w: q, h: q, crop: [0, 0, 1, 1] })) };
       labs.forEach((c, j) => placeText(c, Math.max(B.x, Math.min(B.x + B.w - c.width, xs[j] + q / 2 - c.width / 2)), top - q - g2, 6 + j, 0.4 + j * 0.1));
+      } else {   // 12/19：名前つきの写真（初版と本番など）は、縦横比のまま左右に並べ、名前をその下に（正方形に切らない）
+        const n = ps.length, R2 = Math.max(B.x + B.w, v.halfW - (F.m || gap)), BW = R2 - B.x, ws = ps.map(p => Math.min((BW - gap * (n - 1)) / n, (B.h - lh - g2) * (p.ar || 1))), hs = ws.map((w, j) => w / (ps[j].ar || 1)), hm = Math.max(...hs);
+        const tot = ws.reduce((a, b) => a + b, 0), sp = n > 1 ? Math.min(gap * 1.5, (BW - tot) / (n - 1)) : 0; let x = R2 - tot - sp * (n - 1);   /* 右上のQRより下なら、写真は画面の右はしまで使う */
+        const top2 = B.y - Math.max(0, (B.h - (hm + g2 + lh)) / 2);
+        photoBox = { x: 0, y: 0, rects: ws.map((w, j) => { const r = { x, y: -top2, w, h: hs[j], crop: [0, 0, 1, 1] }; x += w + sp; return r; }) };
+        labs.forEach((c, j) => { const r = photoBox.rects[j]; placeText(c, r.x + r.w / 2 - c.width / 2, top2 - hs[j] - g2, 6 + j, 0.4 + j * 0.1); });
+      }
     }
     if (s.photoK && photoBox && !photoBox.rects) photoBox = { ...photoBox, w: photoBox.w * s.photoK[0], h: photoBox.h * s.photoK[1] };   // もんそ：写真の場所を左上に寄せて小さくする（右と下を、空間の物のために空ける）
     if (s.photoBelow === "right" && !v.portrait && ps.length && photoBox && !photoBox.rects && photoBox.x === M.x0) {
