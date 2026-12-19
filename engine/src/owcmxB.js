@@ -59,15 +59,18 @@ export function buildCmxB(w, A) {
         const sd = rc() < 0.5 ? -1 : 1, off = 0.45 + rc() * 0.2; put((X + q[0] + nx * sd * off) * NK, NY + (q[1] + ny * sd * off) * NK, (0.3 + rc() * 0.9) * NK, (0.6 + rc() * 0.28) * NK, 0.86 + rc() * 0.1); } });   // ふちのこぶ（もくもく）
     for (let i = 0; i < 7; i++) { const f = i / 6; put((rc() - 0.5) * (0.4 + f * 0.9), 5.93 + f * 0.2, -0.3 + (rc() - 0.5) * 0.3, 0.085 - f * 0.035 + rc() * 0.02, 0.62 + rc() * 0.12); }   // 火口から数字の下へ続く細い煙
     for (const q of puffs) q.d = clamp01(0.36 * (1 - (q.y - 5.9) / 1.4) + 0.06 * q.k1); }   // 高い所の粒ほど先に出る
-  const cloud = new THREE.InstancedMesh(new THREE.SphereGeometry(1, low ? 10 : 16, low ? 7 : 12), new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#fff1dc", emissiveIntensity: 0.6, roughness: 1, fog: false, toneMapped: false }), puffs.length);
+  const cloud = new THREE.InstancedMesh(new THREE.SphereGeometry(1, low ? 10 : 16, low ? 7 : 12), new THREE.MeshStandardMaterial({ color: "#eef0f6", emissive: "#ece9ef", emissiveIntensity: 0.5, roughness: 1, fog: false, toneMapped: false }), puffs.length);
   cloud.frustumCulled = false; cloud.castShadow = cloud.receiveShadow = false; gSky.add(cloud);
   { const c = new THREE.Color(); puffs.forEach((q, i) => cloud.setColorAt(i, c.setScalar(q.tone))); cloud.instanceColor.needsUpdate = true; }
   const WX = 0.342, WZ = -0.94, _cm = new THREE.Matrix4();   // 風下（世界の東）を山頂の局所で
   // c：0＝まだ火口の中、1＝630 にまとまった。x：0＝まとまっている、1＝ほどけて消えた
   const setCloud = (t, c, x) => { cloud.visible = c > 0.001 && x < 0.999; if (!cloud.visible) return;
-    puffs.forEach((q, i) => { const e = smooth(clamp01((c - q.d) / 0.58)), g = 1 - e, breathe = 1 + 0.045 * Math.sin(TAU * t / q.T + q.ph);
+    puffs.forEach((q, i) => { const e = smooth(clamp01((c - q.d) / 0.58)), g = 1 - e, breathe = 1 + 0.07 * Math.sin(TAU * t / q.T + q.ph);
       const cx = q.sx * 1.3 + q.x * 0.2 + (q.k2 - 0.5) * 0.5, cy = Math.max(q.y, 6.5) + 0.25 + q.k3 * 0.3;   // 通り道：火口からまっすぐ昇って、上でひろがる
       let px = g * g * q.sx + 2 * g * e * cx + e * e * q.x, py = g * g * 5.3 + 2 * g * e * cy + e * e * q.y, pz = g * g * q.sz + 2 * g * e * (q.z - 0.2) + e * e * q.z, s = q.rad * smooth(e / 0.55) * (1 + 0.5 * g * e * 4) * breathe;
+      // 12/19 本人「もうちょっと雲っぽい動きで出て、表示されてる間もふわふわ」：昇るあいだは渦を巻くようにゆらぎ、まとまった後も粒ごとにゆっくり漂う
+      { const sw = g * e * 4 * NK, a = TAU * (t / (q.T * 0.6) + q.ph); px += sw * 0.55 * Math.sin(a) * (0.5 + q.k1); pz += sw * 0.4 * Math.cos(a * 0.8) * (0.5 + q.k2); py += sw * 0.25 * Math.sin(a * 1.3);
+        const f = TAU * t / (q.T * 1.4), A = q.rad * 0.22; px += A * (Math.sin(f + q.ph) + 0.5 * Math.sin(f * 0.53 + q.k1 * 6)); py += A * Math.sin(f * 0.77 + q.k2 * 6); pz += A * Math.cos(f * 0.61 + q.ph); }
       if (x > 0) { const dr = x * x * (1.2 + 1.6 * q.k2), up = x * (0.5 + 0.9 * q.k3); px += WX * dr + (q.k1 - 0.5) * 0.5 * x; py += up; pz += WZ * dr; s *= (1 + 1.2 * x) * (1 - smooth((x - 0.2 - 0.3 * q.k1) / 0.45)); }
       _cm.makeScale(s, s, s).setPosition(px, py, pz); cloud.setMatrixAt(i, _cm); });
     cloud.instanceMatrix.needsUpdate = true; };
