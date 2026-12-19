@@ -10,7 +10,7 @@ const OX = -1, OZ = -18, TH = -105, GY = 0.05;   // 場所の原点・向き（�
 const EYH = 1.72, EYZ = 6;
 const KOMA = "#d99a5b", KOMA2 = "#8fb3c9", LAN = "#ffb347";
 const CAM = {   // 各ページのカメラ（場所の中の座標。y は砂の面から）と縮尺
-  84: [-1.45, EYH, 6.2, 1], 85: [-1.45, EYH, 6.2, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
+  84: [-1.45, EYH, 6.2, 1], 85: [-1.45, EYH, 6.2, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-2.75, EYH, -15, 1],
 };
 
 export function buildCmxC(w, A) {
@@ -135,15 +135,20 @@ export function buildCmxC(w, A) {
   sph(shell, 0.036, "#2e3a5c", 0, 0, 0); tor(shell, 0.0362, 0.003, "#c9a43a", 0, 0, 0, 24).rotation.x = PI / 2; { const f = cyl(shell, 0.0025, 0.0025, 0.04, "#c9b89a", 0.012, 0.03, 0, 5); f.rotation.z = -0.5; }
   const spark = sph(g, 1, M("#ffd27a", { e: 3 }), 0, 0, 0); spark.castShadow = false;
   const trail = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.12, 1, 8), M("#ffd27a", { add: true, op: 0.5 })); g.add(trail);
-  const FTOP = new V3(SH.x + 0.3, 8.8, SH.z - 0.4);
+  const FTOP = new V3(11, 9.5, -52), FDIR = FTOP.clone().sub(SH).normalize(), FQ = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), FDIR);   // 12→13：花火玉は台から奥の空へ斜めに上がり、13 の正面の空でひらく（カメラはそれを追って浜へ出る）
 
-  // ---- 13 の花火（桜島の上）。位相は時間で回り、始めと終わりで明るさが 0 なので切れ目がない
-  const fws = [[FTOP.x, FTOP.y, FTOP.z, "#ffd27a", 4.6, 3.6, 0], [6, 11, -24, "#8ad0ff", 4.4, 4.3, 0.42], [11, 7.6, -20, "#ff8fb8", 3.4, 3.9, 0.71]].map((q, i) => {
+  // ---- 13 の花火（作業場の奥の浜の空）。位相は時間で回り、始めと終わりで明るさが 0 なので切れ目がない
+  const fws = [[FTOP.x, FTOP.y, FTOP.z, "#ffd27a", 4.6, 3.6, 0], [-26, 11, -64, "#8ad0ff", 4.4, 4.3, 0.42], [20, 7.6, -58, "#ff8fb8", 3.4, 3.9, 0.71]].map((q, i) => {
     const n = low ? 36 : 84, pos = new Float32Array(n * 3), dir = [], r = rng(60 + i); for (let j = 0; j < n; j++) { const a = r() * TAU, b = Math.acos(2 * r() - 1); dir.push(new V3(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a))); }
     const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const pts = new THREE.Points(ge, new THREE.PointsMaterial({ color: q[3], size: 0.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); pts.position.set(q[0], q[1], q[2]); pts.frustumCulled = false; g.add(pts);
     return { pts, pos, dir, R: q[4], T: q[5], ph: q[6] };
   });
+
+  // ---- 13 の浜（作業場の奥）：ちょうちんの列。どのページでも同じ所に立っている
+  { const poles = [[-12, -25, 2.7], [-6.5, -26.5, 2.7], [-1, -27, 2.7], [4.5, -26.5, 2.7], [10, -25, 2.7]];
+    poles.forEach(q => cyl(g, 0.04, 0.05, q[2], "#555a66", q[0], 0, q[1], 6));
+    for (let k = 0; k < poles.length - 1; k++) { const a = poles[k], b = poles[k + 1], n = 4; for (let i = 1; i <= n; i++) { const u = i / (n + 1), sag = 0.45 * Math.sin(PI * u); eave.push(lantern(g, lerp(a[0], b[0], u), lerp(a[2], b[2], u) - sag - 0.2, lerp(a[1], b[1], u), i % 2 ? LAN : "#ff8f3a", 0.14)); } } }
 
   // ---- 08 の全景の模型（お客側の台の上）。12/19 本人が選んだ案「全景は屋台の台の上の模型だった」
   // 上の面は、08 の止まった絵そのもの（08 の見え方で世界を1回描いた絵）を、地形の起伏（桜島）のある面に真上から写したもの。
@@ -249,7 +254,7 @@ export function buildCmxC(w, A) {
     { const s = st.shell, up = smooth(s / 0.82), fly = s >= 0.02 && s < 0.86; shell.visible = s < 0.02;
       const fz = st.fuse > 0.01 && s < 0.02; spark.visible = fz || fly; trail.visible = fly;
       if (fz) { spark.position.set(SH.x + 0.03, SH.y + 0.062, SH.z); spark.scale.setScalar(0.007 * (0.7 + 0.5 * Math.abs(Math.sin(t * 31)))); }
-      else if (fly) { const e = 1 - Math.pow(1 - clamp01(s / 0.84), 2.2), r = lerp(0.03, 0.26, up); spark.position.set(lerp(SH.x, FTOP.x, e), lerp(SH.y, FTOP.y, e), lerp(SH.z, FTOP.z, e)); spark.scale.setScalar(r); const len = Math.max(0.001, lerp(0.1, 3.8, up) * (1 - smooth((s - 0.7) / 0.14))); trail.position.set(spark.position.x, spark.position.y - len / 2, spark.position.z); trail.scale.set(r * 0.8, len, r * 0.8); } }
+      else if (fly) { const e = 1 - Math.pow(1 - clamp01(s / 0.84), 2.2), r = lerp(0.03, 0.26, up); spark.position.set(lerp(SH.x, FTOP.x, e), lerp(SH.y, FTOP.y, e), lerp(SH.z, FTOP.z, e)); spark.scale.setScalar(r); const len = Math.max(0.001, lerp(0.1, 3.8, up) * (1 - smooth((s - 0.7) / 0.14))); trail.position.copy(spark.position).addScaledVector(FDIR, -len / 2); trail.quaternion.copy(FQ); trail.scale.set(r * 0.8, len, r * 0.8); } }
     // 花火：着く直前にひらき、そのまま回りつづける
     { const k = st.fw, late = smooth((t - st.t13) / 0.9); fws.forEach((f, i) => { f.pts.visible = k > 0.001 && !(st.fwPh != null && i > 0); if (!f.pts.visible) return;
       const ph = st.fwPh != null ? st.fwPh : (((t - st.t13) / f.T + (i === 0 ? 0.3 : f.ph)) % 1 + 1) % 1, R = f.R * (1 - Math.pow(1 - ph, 3));
@@ -283,9 +288,15 @@ export function buildCmxC(w, A) {
       const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
       _dd.set(0, EYH, EYZ).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_ee).sub(_dd); },
     fx: (u, W, tr, end) => { st.pap = end ? Math.round(u) : smooth((u - 0.05) / 0.8); } };
-  // 12→13 花火玉がもう一度上がる（1.5秒）：導火線に火花 → 元の大きさへまっすぐ引くと、屋台越しに光の筋が上がり、ひらく
-  FX["87>88"] = { dur: 1500, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.86, 0.98, 0.45, 0.75], keepDur: true, fx: (u, W, tr, end) => {   // uiFade：13 の文字とQRは、引いていくカメラのうしろから大きく入ってこないよう、置き場所の近くまで引いてから濃くなる
+  // 12→13 花火玉がもう一度上がる（1.4秒。12/19 夕 作り直し）：導火線に火花 → 花火玉が台から奥の空へ斜めに上がる。カメラはそれを追って、12 の文字と台の上を山なりに越え、奥の浜へ出る。
+  // 13 の文字とQRは行き先（進む先）に置いたままで、近づくあいだに見えてくる（カメラのうしろから入ってこない）。12 の文字は、下を通り過ぎて見えなくなってから消える
+  FX["87>88"] = { dur: 1400, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.08, 0.36, 0.3, 0.5], keepDur: true,
+    cam: (S, e, W, tr) => { eyeOf(tr.SA, _e0); eyeOf(tr.SB, _e1); _ec.copy(_e0).lerp(_e1, 0.3); _ec.y = _e0.y + 1.4;
+      const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
+      S.sig = Math.pow(tr.SA.sig, 1 - smooth(e / 0.45)) * Math.pow(tr.SB.sig, smooth(e / 0.45));   /* 台を越えるあいだに元の大きさへ戻す（遠くの山と浜が早く見える） */
+      _dd.set(0, EYH, EYZ).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_ee).sub(_dd); },
+    fx: (u, W, tr, end) => {
     if (end) { st.fuse = 0; st.shell = u > 0.5 ? 1 : 0; st.fw = u > 0.5 ? 1 : 0; st.fwPh = null; if (u > 0.5) st.t13 = W.now / 1000; return; }
-    st.fuse = u < 0.16 ? 1 : 0; st.shell = clamp01((u - 0.12) / 0.5); st.fw = smooth((u - 0.58) / 0.06); st.fwPh = 0.3 * clamp01((u - 0.6) / 0.4);   // 引きの半ば（u 0.6）で上がりきってひらく
+    st.fuse = u < 0.16 ? 1 : 0; st.shell = clamp01((u - 0.12) / 0.5); st.fw = smooth((u - 0.58) / 0.06); st.fwPh = 0.3 * clamp01((u - 0.6) / 0.4);   // 半ば（u 0.6）で上がりきってひらく
   } };
 }
