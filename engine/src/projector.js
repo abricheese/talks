@@ -267,6 +267,9 @@ function setMirrorStream(s) {
 }
 window.__setMirrorStream = setMirrorStream;
 window.__mirrorShared = () => Boolean(cap.stream);   // 発表者画面が「Aura の画面を取り込んでいるか」を見る
+// 12/19：発表者画面に 0.5 秒ごとに名乗り、発表者画面が Aura の映像を持っていて、こちらがまだ持っていなければ取りに行く（どちらを読み込み直しても渡る）
+setInterval(() => { let o = null; try { o = window.opener; if (!o || o.closed) return; o.__projectorHello && o.__projectorHello(window);
+  if (!cap.stream && o.__mirrorStreamLive) { const st = o.__mirrorStreamLive(); if (st) setMirrorStream(st); } } catch { /* 発表者画面が読み込み中 */ } }, 500);
 async function pickMirrorHere() {
   try { setMirrorStream(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false })); if (!feat.mirror) { feat.mirror = true; apply(); bus.local({ type: "feat-changed", feat }); } }
   catch { /* 選ばなかった */ }

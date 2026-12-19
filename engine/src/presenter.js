@@ -317,7 +317,21 @@ function mirrorShared() {
   try { return Boolean(projWin && !projWin.closed && projWin.__mirrorShared && projWin.__mirrorShared()); } catch { return false; }
 }
 function mirrorMsg(text) { const m = document.getElementById("mirror-msg"); if (m) m.textContent = text || ""; }
-function mirrorWarn() { handMirror(); const w = document.getElementById("mirror-warn"); if (w) w.hidden = mirrorShared(); }
+// 12/19 本番前「発表者画面・投影画面を読み込み直したら、Aura Mirror を選んでも投影が位置からの再現のまま。黄色い帯も出ない」：
+// 投影の画面が 0.5 秒ごとに名乗る（__projectorHello）ので、発表者画面を読み込み直しても投影の窓をつかみ直せる。投影の画面からも映像を取りに来る（__mirrorStreamLive）
+window.__projectorHello = w => { if (w && w !== projWin) projWin = w; };
+window.__mirrorStreamLive = () => (mirrorStream && mirrorStream.getVideoTracks().some(t => t.readyState === "live") ? mirrorStream : null);
+let warnDefault = null;
+function mirrorWarn() {
+  handMirror(); const w = document.getElementById("mirror-warn"); if (!w) return;
+  const live = Boolean(window.__mirrorStreamLive());
+  let projOk = null; try { if (projWin && !projWin.closed && projWin.__mirrorShared) projOk = Boolean(projWin.__mirrorShared()); } catch { projOk = null; }
+  // 投影の画面が開いていれば、投影が映像を持っているかで決める（発表者画面だけが持っていても帯を出す）。開いていなければ、ここで選んであれば出さない
+  const show = projOk === null ? !live : !projOk;
+  const b = w.querySelector("b"); if (b && warnDefault === null) warnDefault = b.textContent;
+  if (b) b.textContent = live && projOk === false ? "Auraのミラーリング：投影画面にAuraの映像が渡っていません（投影画面でVを押して選び直す）" : warnDefault;
+  w.hidden = !show;
+}
 let mirrorBusy = false;
 async function startMirrorApp() {
   if (mirrorBusy) return; mirrorBusy = true; mirrorMsg("起動しています…");
