@@ -1,8 +1,8 @@
 // 12/19 版 05〜08（場所 80〜83）。XR Kaigi のおわりの夜の浜（場所 24）に残り、その世界の物から次のページが生まれる。
 // 絵コンテ：/mnt/project-files/claude-meetup-20261219/storyboard/gen.mjs（本人が承認した4つの遷移）
-//   24>80  桜島の山頂の噴煙へまっすぐ飛ぶ（12/19 作り直し）。04-26 から見えている本物の桜島の噴煙が伏線。山頂の煙が晴れると、山頂そのものに立つ大きな立体の 630。月は浜の月のまま
+//   24>80  桜島の山頂の噴煙へまっすぐ飛ぶ。飛ぶあいだに火口から噴煙の粒がもくもくと昇り、着くころに、たまたま 630 の形に見える雲にまとまる。月は浜の月のまま
 //   80>81  カメラは動かない。ドローン2機が横断幕「Claude Duetとやり取りした回数」を右から運んできて、630 の下（山の斜面の前）で止まる
-//   81>82  山頂から、湾を見下ろしながら斜め下へまっすぐ浜へ降りる。山頂はまた噴煙に包まれる。横断幕は山の向こうへ飛び去る。灯りの中に、砂で作った小さな桜島と足跡
+//   81>82  山頂から、湾を見下ろしながら斜め下へまっすぐ浜へ降りる。630 の雲は風下へほどける。ドローンと横断幕は真上へ上がっていなくなる。灯りの中に、砂で作った小さな桜島と足跡
 //   82>83  右手前から波が寄せて砂の桜島を洗う。砂の山へ寄り切ると、波の通った所から本物の世界（一周した世界を上空から）。全部のスライドの板がちょうちんの道でつながる
 // 05・06 の文字（630・横断幕の文）は世界の物そのものなので、エンジンが置く文字の板は 80・81 では出さない（uiAlpha を包む）
 // 座標：浜の場所（世界 (-4,0,3)、東向き）と同じ向きの局所座標で作る。x＝浜にそって南が＋、-z＝東（海・桜島のほう）、y＝高さ
@@ -34,10 +34,9 @@ export function buildCmxB(w, A) {
       if (id === 83) { const v = w.view, a = v && v.aspect ? v.aspect : 16 / 9; if (!(v && v.portrait)) S.p.z = 3 - 0.68 * a * TAN83 * 6 * SIG83; } return S; }; }
   { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const id = w.pages[idx]; return id === 80 || id === 81 ? 0 : ua(idx); }; }
 
-  // ---------------------------------------------------------------- 05・06：桜島の山頂に立つ立体の 630、山頂を包む噴煙、ドローンの横断幕（06）
+  // ---------------------------------------------------------------- 05・06：桜島の山頂の上に、噴煙の粒でできた 630 の雲、ドローンの横断幕（06）
   // 座標は山頂の局所（原点＝桜島の真ん中の地面、x＝画面の右、+z＝カメラのほう、y＝高さ）
-  const gSky = w.place(SK.x, 0, SK.z, YAW80, { r: 1e5, smax: 1e5, only: [24, 80, 81] });   // 630 は 04-26 のあいだも山頂にある（噴煙に包まれて見えないだけ）
-  const gSmoke = w.place(SK.x, 0, SK.z, YAW80, { r: 1e5, smax: 1e5, only: [23, 24, 80, 81, 82] });
+  const gSky = w.place(SK.x, 0, SK.z, YAW80, { r: 1e5, smax: 1e5, only: [24, 80, 81] });   // 04-26 では雲の粒はまだ火口の中（見えない）
   const ell = (cx, cy, rx, ry, a0, a1) => f => { const a = lerp(a0, a1, f) * RAD; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; };
   const bz3 = (p0, p1, p2, p3) => f => { const g = 1 - f, a = g * g * g, b = 3 * g * g * f, c = 3 * g * f * f, d = f * f * f; return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]]; };
   const chain = (...fs) => f => { const n = fs.length, x = Math.min(n - 1e-6, f * n), i = Math.floor(x); return fs[i](x - i); };
@@ -46,21 +45,30 @@ export function buildCmxB(w, A) {
     [chain(ell(-0.15, 2.3, 2.45, 2.25, 152, -90), ell(-0.15, -2.2, 2.7, 2.35, 90, -152)), false],                                                      // 3
     [ell(0, 0, 2.65, 4.55, 0, 360), true],                                                                                                             // 0
   ];
-  // 630：太い線の立体の文字。火口のふち（高さ 6m）に立つ。幅 2.1m・高さ 1.05m
-  const NK = 0.088, NR = 1.0, NY = 6.05 + 6 * 0.088, NDX = 7.83;   // 文字の縮尺・線の太さ（箱の単位）・3文字の真ん中の高さ・文字の間隔（箱の単位）
-  { const inkM = new THREE.MeshStandardMaterial({ color: "#fff3c8", emissive: "#ffcf86", emissiveIntensity: 0.62, roughness: 0.6, fog: false, toneMapped: false });
-    const num = grp(gSky, 0, NY, 0); num.scale.set(NK, NK, NK * 0.8);
-    strokes.forEach(([fn, closed], di) => { const K = 72, pts = []; for (let i = 0; i < (closed ? K : K + 1); i++) { const q = fn(i / K); pts.push(new V3(q[0], q[1], 0)); }
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), low ? 80 : 160, NR, low ? 8 : 14, closed), inkM); m.position.x = (di - 1) * NDX; num.add(m);
-      if (!closed) for (const q of [pts[0], pts[K]]) { const c = new THREE.Mesh(new THREE.SphereGeometry(NR, 14, 10), inkM); c.position.set(m.position.x + q.x, q.y, 0); num.add(c); } });
-    // 足もとの岩（火口のくぼみを埋める台。上から見ても数字が宙に浮かない）
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.15, 0.5, 9), new THREE.MeshStandardMaterial({ color: "#6f6257", roughness: 1, flatShading: true, toneMapped: false })); base.position.set(0, 5.8, 0); base.scale.z = 0.35; gSky.add(base);
-    gSky.traverse(o => { o.castShadow = false; o.receiveShadow = false; }); }
-  // 山頂を包む噴煙（本物の噴煙のねもと）。西・北・南のどこから見ても 630 を隠す。05 へ着くころに、昇りながら薄れて晴れる（c：0＝包んでいる、1＝晴れた）
-  const cover = []; { const add = (x, y, z, rad) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, low ? 10 : 16, low ? 8 : 12), new THREE.MeshStandardMaterial({ color: "#e9e4dc", roughness: 1, transparent: true, depthWrite: false, toneMapped: false })); m.castShadow = m.receiveShadow = false; m.renderOrder = 1; gSmoke.add(m); cover.push({ m, x, y, z, rad }); };
-    for (const y of [6.3, 6.95]) for (let a = -120; a <= 120; a += 30) add(Math.sin(a * RAD) * 1.75, y + 0.06 * Math.sin(a * 0.11), Math.cos(a * RAD) * 1.0, 0.68 + 0.05 * Math.cos(a * 0.07));
-    for (let a = -90; a <= 90; a += 45) add(Math.sin(a * RAD) * 1.1, 7.5, Math.cos(a * RAD) * 0.55, 0.62); add(0, 7.8, 0, 0.6); }
-  const setCover = c => { const k = w.dome.material.uniforms.star.value * (1 - smooth(c * 1.2)); cover.forEach((q, i) => { q.m.visible = k > 0.01; q.m.material.opacity = Math.min(1, k); q.m.position.set(q.x * (1 + 0.5 * c), q.y + c * (1.7 + 0.5 * (i % 3)), q.z - 1.3 * c); q.m.scale.setScalar(q.rad * (1 + 0.6 * c)); }); };
+  // 630：噴煙の粒（雲の玉）が集まって、たまたま 630 の形に見えるもの（12/19 本人「雲が集まってたまたまこの数字の形に見える」「数字が雲としてもくもくと火口から出てくる」）。立体の文字・足もとの岩・山頂を包む噴煙はやめた
+  // 04-26 では粒はまだ火口の中（大きさ 0）。04-26→05 のあいだに火口から昇って、着くころに 630 にまとまる。06→07 では風下（東）へ流れながらほどける
+  const NK = 0.088, NY = 6.72, NDX = 7.83;   // 文字の縮尺・3文字の真ん中の高さ・文字の間隔（箱の単位）
+  const puffs = []; { const rc = rng(6301);
+    const put = (x, y, z, rad, tone) => puffs.push({ x, y, z, rad, tone, sx: (rc() - 0.5) * 0.7, sz: (rc() - 0.5) * 0.4, d: 0, ph: rc() * TAU, T: 5 + rc() * 4, k1: rc(), k2: rc(), k3: rc() });
+    strokes.forEach(([fn, closed], di) => { const K = 400, pts = []; let len = 0; for (let i = 0; i <= K; i++) { const q = fn(i / K); if (i) len += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); pts.push([q[0], q[1], len]); }
+      const n = Math.round(len / 0.72); let j = 0;
+      for (let i = 0; i < (closed ? n : n + 1); i++) { const L0 = len * i / n; while (j < K && pts[j][2] < L0) j++; const q = pts[j], q0 = pts[Math.max(0, j - 1)], q1 = pts[Math.min(K, j + 1)], tl = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1, nx = -(q1[1] - q0[1]) / tl, ny = (q1[0] - q0[0]) / tl, X = (di - 1) * NDX;
+        put((X + q[0] + (rc() - 0.5) * 0.3) * NK, NY + (q[1] + (rc() - 0.5) * 0.3) * NK, (rc() - 0.5) * 0.9 * NK, (0.98 + rc() * 0.3) * NK, 0.94 + rc() * 0.06);   // 線の芯の玉
+        const sd = rc() < 0.5 ? -1 : 1, off = 0.45 + rc() * 0.2; put((X + q[0] + nx * sd * off) * NK, NY + (q[1] + ny * sd * off) * NK, (0.3 + rc() * 0.9) * NK, (0.6 + rc() * 0.28) * NK, 0.86 + rc() * 0.1); } });   // ふちのこぶ（もくもく）
+    for (let i = 0; i < 7; i++) { const f = i / 6; put((rc() - 0.5) * (0.4 + f * 0.9), 5.93 + f * 0.2, -0.3 + (rc() - 0.5) * 0.3, 0.085 - f * 0.035 + rc() * 0.02, 0.62 + rc() * 0.12); }   // 火口から数字の下へ続く細い煙
+    for (const q of puffs) q.d = clamp01(0.36 * (1 - (q.y - 5.9) / 1.4) + 0.06 * q.k1); }   // 高い所の粒ほど先に出る
+  const cloud = new THREE.InstancedMesh(new THREE.SphereGeometry(1, low ? 10 : 16, low ? 7 : 12), new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#fff1dc", emissiveIntensity: 0.6, roughness: 1, fog: false, toneMapped: false }), puffs.length);
+  cloud.frustumCulled = false; cloud.castShadow = cloud.receiveShadow = false; gSky.add(cloud);
+  { const c = new THREE.Color(); puffs.forEach((q, i) => cloud.setColorAt(i, c.setScalar(q.tone))); cloud.instanceColor.needsUpdate = true; }
+  const WX = 0.342, WZ = -0.94, _cm = new THREE.Matrix4();   // 風下（世界の東）を山頂の局所で
+  // c：0＝まだ火口の中、1＝630 にまとまった。x：0＝まとまっている、1＝ほどけて消えた
+  const setCloud = (t, c, x) => { cloud.visible = c > 0.001 && x < 0.999; if (!cloud.visible) return;
+    puffs.forEach((q, i) => { const e = smooth(clamp01((c - q.d) / 0.58)), g = 1 - e, breathe = 1 + 0.045 * Math.sin(TAU * t / q.T + q.ph);
+      const cx = q.sx * 1.3 + q.x * 0.2 + (q.k2 - 0.5) * 0.5, cy = Math.max(q.y, 6.5) + 0.25 + q.k3 * 0.3;   // 通り道：火口からまっすぐ昇って、上でひろがる
+      let px = g * g * q.sx + 2 * g * e * cx + e * e * q.x, py = g * g * 5.3 + 2 * g * e * cy + e * e * q.y, pz = g * g * q.sz + 2 * g * e * (q.z - 0.2) + e * e * q.z, s = q.rad * smooth(e / 0.55) * (1 + 0.5 * g * e * 4) * breathe;
+      if (x > 0) { const dr = x * x * (1.2 + 1.6 * q.k2), up = x * (0.5 + 0.9 * q.k3); px += WX * dr + (q.k1 - 0.5) * 0.5 * x; py += up; pz += WZ * dr; s *= (1 + 1.2 * x) * (1 - smooth((x - 0.2 - 0.3 * q.k1) / 0.45)); }
+      _cm.makeScale(s, s, s).setPosition(px, py, pz); cloud.setMatrixAt(i, _cm); });
+    cloud.instanceMatrix.needsUpdate = true; };
   // 波打ち際の決まり（砂の帯・砂の桜島・波と同じ式）。C0：岸の線の上の点、D：岸にそう向き（北東）、Nn：海のほう
   const C0 = [-11, -8.86], D = [-0.854, -0.52], Nn = [0.52, -0.854];
   const sh = (t, s) => [C0[0] + D[0] * t + Nn[0] * s, C0[1] + D[1] * t + Nn[1] * s];
@@ -96,9 +104,9 @@ export function buildCmxB(w, A) {
     lanM.instanceMatrix.needsUpdate = true; haloM.instanceMatrix.needsUpdate = true;
   };
 
-  // ドローン2機と横断幕。止まる場所は 630 の下・山の斜面の前（カメラから 1.5m 先、画面の右寄り）。来る前は右へ 5m 先の空で待っている（画面の外）
+  // ドローン2機と横断幕。止まる場所は 630 の下・山の斜面の前（カメラから 1.5m 先、画面の右寄り）。来る前は右へ 3.2m 先の空で待っている（画面の外）
   const BW = 15.1, BH = 1.65, BS = 0.7 / 15.1, BZ = DZ - 1.5, BX = XE * BZ / DZ + 0.02, BY = 5.76;
-  const rig = grp(gSky, BX + 5, BY, BZ), cloth = grp(rig, 0, BH / 2 + 0.55, 0); rig.scale.setScalar(BS);   // cloth：上の棒を軸に少しゆれる
+  const rig = grp(gSky, BX + 3.2, BY, BZ), cloth = grp(rig, 0, BH / 2 + 0.55, 0); rig.scale.setScalar(BS);   // cloth：上の棒を軸に少しゆれる
   { const c = document.createElement("canvas"); c.width = 2048; c.height = 224; const x = c.getContext("2d"), TXT = "Claude Duetとやり取りした回数";
     x.fillStyle = "#f3efe2"; x.fillRect(0, 0, 2048, 224); x.strokeStyle = "#3fd1c4"; x.lineWidth = 10; x.strokeRect(5, 5, 2038, 214);
     x.fillStyle = "#1e2840"; x.textAlign = "center"; x.textBaseline = "middle"; let px = 138; x.font = `700 ${px}px ${FONT}`; const tw = x.measureText(TXT).width; if (tw > 1940) { px = Math.floor(px * 1940 / tw); x.font = `700 ${px}px ${FONT}`; }
@@ -215,14 +223,14 @@ export function buildCmxB(w, A) {
   // 空の上の場所（雲・気球：高さ 40m と 70m）は、07→08・08・08→09 のあいだ描かない（上がるカメラの道と、真上からの全景の浜にかぶる）
   const SKY = [[-8, -13], [28.5, 10]], skyPl = () => w.places.filter(pl => SKY.some(q => Math.abs(pl.g.position.x - q[0]) < 0.01 && Math.abs(pl.g.position.z - q[1]) < 0.01));
   w.cmxHide83 = () => { for (const pl of skyPl()) pl.g.visible = false; };
-  w.idles.push(() => { if (!gSmoke.visible) return; const tr = w.tr, key = tr ? tr.F + ">" + tr.T : "", u = w.u ?? 0, id = w.id;
-    setCover(key === "24>80" ? smooth((u - 0.45) / 0.5) : key === "81>82" ? 1 - smooth((u - 0.05) / 0.5) : key === "80>81" || (!tr && (id === 80 || id === 81)) ? 1 : 0); });
+  w.idles.push(t => { if (!gSky.visible) { cloud.visible = false; return; } const tr = w.tr, key = tr ? tr.F + ">" + tr.T : "", u = w.u ?? 0, id = w.id;
+    setCloud(t, key === "24>80" ? clamp01(u / 0.97) : key === "80>81" || key === "81>82" || (!tr && (id === 80 || id === 81)) ? 1 : 0, key === "81>82" ? smooth(u / 0.75) : 0); });
   w.idles.push(t => {
     const tr = w.tr, key = tr ? tr.F + ">" + tr.T : "", u = w.u ?? 0, id = w.id;
     let fD = 1, fX = 0, wv = 0, act = true, lit = 0, rigOn = false;
     if (key === "24>80") { }
-    else if (key === "80>81") { fD = outCubic(u); rigOn = true; }
-    else if (key === "81>82") { fX = smooth(u / 0.6); rigOn = true; lit = smooth((u - 0.5) / 0.5); }
+    else if (key === "80>81") { fD = u; rigOn = true; }
+    else if (key === "81>82") { fX = u; rigOn = true; lit = smooth((u - 0.5) / 0.5); }
     else if (key === "82>83") { lit = 1 - smooth(u / 0.8); }
     else if (tr) { act = tr.F === 83 || tr.T === 83; }
     else if (id === 81) { rigOn = true; } else if (id === 82) { lit = 1; } else if (id !== 80 && id !== 83) act = false;
@@ -230,11 +238,19 @@ export function buildCmxB(w, A) {
     if (!act) return;
     if (key === "82>83" || key === "83>84" || (!tr && id === 83)) w.cmxHide83();
     if (gLan.visible) setLans(t);
-    // ドローンと横断幕（右から来て、630 の下で止まる。来るあいだは前のめり。07 へ降りるあいだに、山の向こうへ飛び去る）
+    // ドローンと横断幕（12/19 本人「上下感とか慣性とかを意識した動き」「せめて上にそのままいなくなってくれ」）
+    // 来るとき：前のめりに加速 → 後ろへ傾いてブレーキ → 少し行き過ぎて戻る。止まったあとは、ふわふわ上下（t の式なので途切れない）。07 へは、そのまま真上へ上がっていなくなる（山は通らない）
     rig.visible = rigOn;
-    if (gSky.visible && rigOn) { const sp = 1 - fD; rig.position.set(BX + 5 * sp - 2 * fX, BY + 0.1 * sp * sp + 1.0 * fX, BZ - 12 * fX);
-    cloth.rotation.x = 0.035 * Math.sin(TAU * t / 2.7);
-    drones.forEach((d, i) => { d.rotation.z = (fD < 1 ? 0.32 * sp : 0) + 0.3 * Math.sin(PI * Math.min(1, fX * 1.6)); d.position.y = d.userData.y0 + 0.03 * Math.sin(TAU * t / 1.9 + i * 2); d.userData.rot.forEach((q, j) => { q.rotation.y = t * 38 * (j % 2 ? 1 : -1); }); }); }
+    if (gSky.visible && rigOn) { const ss = v => v * v * v * (v * (6 * v - 15) + 10), acc = v => 60 * v * (1 - v) * (1 - 2 * v) / 5.77, OV = 0.11, U1 = 0.64;
+      const posOf = uu => { const v1 = clamp01(uu / U1), v2 = clamp01((uu - U1) / (1 - U1)); return (3.2 + OV) * (1 - ss(v1)) - OV + OV * ss(v2); };   // 止まる所からの右へのずれ（m）
+      const tiltOf = uu => { const v1 = clamp01(uu / U1), v2 = clamp01((uu - U1) / (1 - U1)); return 0.44 * acc(v1) - 0.1 * acc(v2); };
+      const v1 = clamp01(fD / U1), up = 30 * Math.pow(fX, 2.2), hov = 0.014 * Math.sin(TAU * t / 3.4) + 0.006 * Math.sin(TAU * t / 2.1 + 1);
+      rig.position.set(BX + posOf(fD), BY + 0.14 * (1 - ss(v1)) + 0.03 * Math.sin(PI * clamp01((fD - 0.45) / 0.55)) * (fD < 1 ? 1 : 0) + hov + up, BZ);
+      const dy = drones.map((d, i) => 0.22 * Math.sin(TAU * t / (2.6 + i * 0.5) + i * 1.9));   // 2機は別々にゆれる（箱の単位）
+      cloth.rotation.x = 0.035 * Math.sin(TAU * t / 2.7); cloth.rotation.z = Math.atan2(dy[1] - dy[0], BW);
+      drones.forEach((d, i) => { const lag = clamp01(fD * 1.035 - 0.035 * i);
+        d.rotation.z = tiltOf(lag) + 0.035 * Math.sin(TAU * t / (2.9 + i * 0.6) + i); d.rotation.x = 0.03 * Math.sin(TAU * t / (3.7 - i * 0.5) + 2 * i);
+        d.position.y = d.userData.y0 + dy[i]; d.userData.rot.forEach((q, j) => { q.rotation.y = t * 38 * (j % 2 ? 1 : -1); }); }); }
     // 波と灯り
     if (gShore.visible) { setWave(t, wv); mount.scale.y = 1 - 0.2 * smooth((wv - 0.55) / 0.45); }
     glow.intensity = 2.6 * lit;
