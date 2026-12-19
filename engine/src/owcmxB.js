@@ -16,11 +16,13 @@ const EYE = new V3(0, 1.72, 6);
 const L = (x, y, z) => new V3(-4 - z, y, 3 + x);   // 浜の局所座標 → 世界
 const N = 630;
 // 08（場所 83）：朝の全景を真上から見下ろす。P83＝画面の真ん中の真下の地面、SIG83＝縮尺（目の高さは 6×SIG83 m）
-const P83 = [12.4, -29.5], SIG83 = 13, TAN83 = Math.tan(19 * RAD);
+// 12/19 夕：夜のまま。文字の板は地面ではなく上空（高さ H83）に浮かぶ。目の高さは HE83 のまま（縮尺 SIG83 ＝ (HE83 - H83) / 6）
+const HE83 = 78, H83 = 10, P83 = [12.4, -29.5], SIG83 = (HE83 - H83) / 6, TAN83 = Math.tan(19 * RAD);
 const bez2 = (out, a, c, b, q) => { const g = 1 - q; return out.set(g * g * a.x + 2 * g * q * c.x + q * q * b.x, g * g * a.y + 2 * g * q * c.y + q * q * b.y, g * g * a.z + 2 * g * q * c.z + q * q * b.z); };
 
 export function buildCmxB(w, A) {
   const low = KIT.low, FX = w.FX, r = rng(630);
+  if (!MOODS.cmxYoru) MOODS.cmxYoru = { ...MOODS.night, land: "#3f5f50", sea: "#1c3f96", sun: 1.9, hemi: 1.45, fog: 0.0016 };   // 08：夜（月明かり）のまま、上空から全景が見える明るさ
   if (!MOODS.cmxAsa) MOODS.cmxAsa = { top: "#5aa6e6", hor: "#ffe6c4", land: "#8cc070", sea: "#3f9bd8", sun: 2.5, sunCol: "#fff0d2", hemi: 1.3, star: 0, home: 0, fog: 0.0016 };
   // ---------------------------------------------------------------- 立ち位置
   // 05・06：本物の桜島（世界 (15, 0, 3)）の山頂。目は山頂の西の空中（山頂まで 4.2m、高さ 5.8m）。東より 20度 北を向き、8度だけ上を向く（630 が画面の右寄り、左上に浜の月）
@@ -29,9 +31,9 @@ export function buildCmxB(w, A) {
   A(80, E80.clone(), YAW80, "night", { hz: -3.6, pitch: -8, sig: 0.6 });
   A(81, E80.clone(), YAW80, "night", { hz: -3.6, pitch: -8, sig: 0.6 });
   A(82, L(-7.18, 0, -3.55), -90, "night", { hz: -3.6, sig: 0.54, pitch: 5 });   // 波打ち際。目の高さ 1.2m、砂の桜島まで 3.6m
-  A(83, new V3(P83[0] - 1.72 * SIG83, 0, P83[1]), -90, "cmxAsa", { ux: 0, hz: -3, sig: SIG83, pitch: 90, sway: 0 });   // 朝の全景を真上から（画面の上が東＝桜島のほう、右が南）。目は P83 の真上 6×SIG83 m
+  A(83, new V3(P83[0] - 1.72 * SIG83, H83, P83[1]), -90, "cmxYoru", { ux: 0, hz: -3, sig: SIG83, pitch: 90, sway: 0 });   // 朝の全景を真上から（画面の上が東＝桜島のほう、右が南）。目は P83 の真上 6×SIG83 m
   { const so = w.stateOf.bind(w); w.stateOf = id => { const S = so(id); if (id === 80 || id === 81) { S.p.copy(E80).sub(new V3().copy(EYE).sub(S.o).applyAxisAngle(new V3(1, 0, 0), -S.pitch).applyAxisAngle(new V3(0, 1, 0), S.yaw).multiplyScalar(S.sig)); return S; }   // 画面の形が変わっても、本物の桜島が右（文字の札の外、QR の下）に来るよう、真下の点を南北にずらす
-      if (id === 83) { const v = w.view, a = v && v.aspect ? v.aspect : 16 / 9; if (!(v && v.portrait)) S.p.z = 3 - 0.68 * a * TAN83 * 6 * SIG83; } return S; }; }
+      if (id === 83) { const v = w.view, a = v && v.aspect ? v.aspect : 16 / 9; if (!(v && v.portrait)) S.p.z = 3 - 0.68 * a * TAN83 * HE83; } return S; }; }
   { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const id = w.pages[idx]; return id === 80 || id === 81 ? 0 : ua(idx); }; }
 
   // ---------------------------------------------------------------- 05・06：桜島の山頂に立つ立体の 630、山頂を包む噴煙、ドローンの横断幕（06）
@@ -166,8 +168,9 @@ export function buildCmxB(w, A) {
     pw.needsUpdate = pf.needsUpdate = true; };
 
   // ---------------------------------------------------------------- 08：一周した世界の全景。各場所に小さなスライドの板、ページの順にちょうちんの道
-  const gTop = w.place(0, 0, 0, 0, { r: 1e6, smax: 1e6, only: [83, 84] });
-  const toW83 = new THREE.Matrix4().makeRotationX(90 * RAD).multiply(new THREE.Matrix4().makeRotationY(90 * RAD)).multiply(new THREE.Matrix4().makeScale(1 / SIG83, 1 / SIG83, 1 / SIG83)).multiply(new THREE.Matrix4().makeTranslation(-(P83[0] - 1.72 * SIG83), 0, -P83[1])).invert();   // 83 の舞台の座標 → 世界
+  const gTop = w.place(0, 0, 0, 0, { r: 1e6, smax: 1e6, only: [82, 83] });   // 12/19 夕 本人「あらかじめ置いとくべき」：07 の時点から世界に置いてある
+  w.cmxTop = gTop;
+  const toW83 = new THREE.Matrix4().makeRotationX(90 * RAD).multiply(new THREE.Matrix4().makeRotationY(90 * RAD)).multiply(new THREE.Matrix4().makeScale(1 / SIG83, 1 / SIG83, 1 / SIG83)).multiply(new THREE.Matrix4().makeTranslation(-(P83[0] - 1.72 * SIG83), -H83, -P83[1])).invert();   // 83 の舞台の座標 → 世界
   const topLod = [];
   // 12/19 朝：08 の文字の札（画面の左〜中央）の真うしろには、スライドの板もちょうちんも置かない（背景はあくまで背景。札の後ろは静かに、道は札の外を通る）
   const M83 = toW83.clone().invert(), _b = new V3();
@@ -185,8 +188,7 @@ export function buildCmxB(w, A) {
 
 
   }
-  topLod.forEach(o => { o.userData.s0 = o.scale.clone(); });
-  w.lods.push(sig => { const k = Math.max(1e-4, smooth((sig - 3) / 5)); for (const o of topLod) o.scale.copy(o.userData.s0).multiplyScalar(k); });
+  // 12/19 夕 本人「遷移の途中でニュッと大きくなって出てくる」：縮尺で大きさを変えるのをやめた（板も道しるべも、はじめからその大きさで置いてある）
 
   // ---------------------------------------------------------------- つなぎ
   // 24>80・81>82：目の通り道は、浜の目と山頂の目をむすぶまっすぐな線（山にも地面にも入らない）
@@ -202,14 +204,9 @@ export function buildCmxB(w, A) {
   // 82>83（12/19 作り直し）：砂の桜島を画面に入れたまま、カメラが真上へ上がり、上がりながら下を向く。砂には寄らない。上がるほど朝になる（空と光は m0・m1 で夜→朝）
   const MTW = L(MT[0], 0.12, MT[1]);   // 砂の桜島（世界の座標）
   // 12/19 本人「全部画面遷移した後で文字とかがスッとフェードで現れるようになってる」「12ページ目の画面遷移の UI の表示の仕方とかが良くて」：着く側の文字は遷移の前半、遠くにあるうちに見えてくる（11→12 と同じ）
-  FX["82>83"] = { dur: 1500, hop: 0, flat: true, m0: 0.12, m1: 0.7, uiWorld: 1, uiFade: [0.08, 0.4, 0.03, 0.3], keepDur: true,
-    cam: (S, e, W, tr) => { const A0 = tr.SA, B0 = tr.SB; eyeOf(A0, _e0); eyeOf(B0, _e1);
-      const up = e, side = e * e * (0.4 + 0.6 * e);   // 先に上がり、上がりきるころに全景の真ん中の上へ寄る（山なりではなく、ほぼ真上）
-      _d.set(lerp(_e0.x, _e1.x, side), _e0.y + (_e1.y - _e0.y) * up * up * (3 - 2 * up) * 0.5 + (_e1.y - _e0.y) * up * 0.5, lerp(_e0.z, _e1.z, side));
-      const look = Math.atan2(_d.y - MTW.y, Math.max(1e-3, MTW.x - _d.x));   // 砂の桜島を見つづける見下ろしの角度
-      S.yaw = A0.yaw; S.pitch = lerp(lerp(A0.pitch, look, smooth(e / 0.25)), B0.pitch, smooth((e - 0.3) / 0.7));
-      S.sig = Math.exp(lerp(Math.log(A0.sig), Math.log(B0.sig), e)); S.o.copy(A0.o).lerp(B0.o, e); S.hz = lerp(A0.hz, B0.hz, e); S.sway = 0;
-      _e0.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_d).sub(_e0); } };
+  // 12/19 夕 本人「上に行った後ちょっと横にヒュッてなるの気持ち悪い。直線的に」「夜のままじゃダメなの」：浜の目から 08 の目（全景の真上）へ1本のまっすぐな線。向きは動きと同時に下へ。
+  // 08 の文字の板ははじめから上空にある（着く側は遷移の頭から濃い）。07 の文字は、カメラが離れて画面の外・遠くになってから薄れる
+  FX["82>83"] = { dur: 1500, hop: 0, flat: true, m0: 0.05, m1: 0.6, uiWorld: 1, uiFade: [0, 0.1, 0.35, 0.7], keepDur: true, cam: straight() };
 
   // ---------------------------------------------------------------- いまどのページ（どのつなぎの途中）かから、物の状態を決める。戻るときは同じ動きの逆
   // 空の上の場所（雲・気球：高さ 40m と 70m）は、07→08・08・08→09 のあいだ描かない（上がるカメラの道と、真上からの全景の浜にかぶる）

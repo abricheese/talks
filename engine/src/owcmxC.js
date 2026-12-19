@@ -152,7 +152,7 @@ export function buildCmxC(w, A) {
   const MD = { cx: 0.45, zf: -0.05, hb: 0.25, y: 0.9, t: 0.035, b: 0.03, tau: 35 * RAD }, TANV = Math.tan(19 * RAD), XA = new V3(1, 0, 0);
   const model = grp(g, MD.cx, MD.y, MD.zf), mIn = grp(model, 0, 0, -(MD.hb + MD.b)), topMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false, fog: false }); model.rotation.x = MD.tau;
   box(g, 0.5, 2 * (MD.hb + MD.b) * Math.sin(MD.tau) - 0.03, 0.03, "#4a3524", MD.cx, MD.y, MD.zf - 2 * (MD.hb + MD.b) * Math.cos(MD.tau) + 0.03);   // 支えの板
-  { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 36; const c = cv.getContext("2d"); c.fillStyle = "#8cc070"; c.fillRect(0, 0, 64, 36); c.fillStyle = "#3f9bd8"; c.fillRect(36, 6, 28, 22); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; topMat.map = t; }   // 絵を描けない表示（描く前）のための仮の色
+  { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 36; const c = cv.getContext("2d"); c.fillStyle = "#3f5f50"; c.fillRect(0, 0, 64, 36); c.fillStyle = "#1c3f96"; c.fillRect(36, 6, 28, 22); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; topMat.map = t; }   // 絵を描けない表示（描く前）のための仮の色
   const so83 = w.stateOf.bind(w), asp = () => { const v = w.view; return v && v.aspect ? v.aspect : 16 / 9; };
   const eyeOf = (S, out) => out.copy(new V3(0, EYH, EYZ)).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig).add(S.p);
   const SAK = [[0.01, 5.55], [0.75, 5.6], [1.25, 6.0], [1.9, 5.5], [3.0, 3.9], [4.6, 2.2], [6.4, 0.95], [8.2, 0.22], [9.3, 0.0]];
@@ -162,11 +162,11 @@ export function buildCmxC(w, A) {
   const buildModel = () => { const a = asp(), cam = cam83, key = a.toFixed(4) + (cam ? "|" + cam.projectionMatrix.elements.map(v => v.toFixed(4)).join(",") + "|" + cam.matrixWorld.elements.map(v => v.toFixed(3)).join(",") : ""); if (key === mKey) return; mKey = key;
     for (const o of [...mIn.children]) { mIn.remove(o); if (o.geometry) o.geometry.dispose(); }
     if (cam) { cam.updateMatrixWorld(true); w.holder.updateMatrixWorld(true); w.holder.worldToLocal(cam.getWorldPosition(_ce)); } else _ce.set(0, EYH, EYZ);
-    const ce = _ce.clone(), R = so83(83), sg = R.sig;
-    const gnd = (sx, sy, out) => { if (cam) { w.holder.worldToLocal(out.set(sx, sy, 0.5).unproject(cam)); } else out.set(sx * a * TANV * 1, EYH + sy * TANV * 1, EYZ - 1); out.sub(ce); const t = (R.o.z - ce.z) / out.z; return out.multiplyScalar(t).add(ce); };
+    const ce = _ce.clone(), R = so83(83), sg = R.sig, gz = R.o.z - R.p.y / sg;   // gz：08 の舞台の座標での地面の奥行き（文字の板は地面より手前＝上空にある）
+    const gnd = (sx, sy, out) => { if (cam) { w.holder.worldToLocal(out.set(sx, sy, 0.5).unproject(cam)); } else out.set(sx * a * TANV * 1, EYH + sy * TANV * 1, EYZ - 1); out.sub(ce); const t = (gz - ce.z) / out.z; return out.multiplyScalar(t).add(ce); };
     const prj = (q, out) => { if (cam) { w.holder.localToWorld(out.copy(q)).project(cam); return out; } const f = 1 / (EYZ - q.z); return out.set(q.x * f / (a * TANV), (q.y - EYH) * f / TANV, 0); };
     const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(c => gnd(c[0], c[1], new V3())), x0 = Math.min(...cs.map(c => c.x)), x1 = Math.max(...cs.map(c => c.x)), y0 = Math.min(...cs.map(c => c.y)), y1 = Math.max(...cs.map(c => c.y));
-    const lam = 2 * MD.hb / (y1 - y0), hw = (x1 - x0) * lam / 2, hb = MD.hb, mid = new V3((x0 + x1) / 2, (y0 + y1) / 2, R.o.z); c0.copy(mid).sub(ce).multiplyScalar(lam).add(ce);
+    const lam = 2 * MD.hb / (y1 - y0), hw = (x1 - x0) * lam / 2, hb = MD.hb, mid = new V3((x0 + x1) / 2, (y0 + y1) / 2, gz); c0.copy(mid).sub(ce).multiplyScalar(lam).add(ce);
     const NX = 112, NZ = 64, pos = [], uv = [], idx = [];
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { gnd(-1 + 2 * i / NX, -1 + 2 * j / NZ, _q); const X = R.p.x + (_q.y - R.o.y) * sg, Z = R.p.z + (_q.x - R.o.x) * sg; _q.z += hSak(X, Z) / sg;
       _m.copy(_q).sub(ce).multiplyScalar(lam).add(ce).sub(c0); pos.push(_m.x, MD.t + _m.z, -_m.y); prj(_q, _m); uv.push(0.5 + 0.5 * _m.x, 0.5 + 0.5 * _m.y); }
@@ -175,7 +175,15 @@ export function buildCmxC(w, A) {
     const top = new THREE.Mesh(ge, topMat); top.castShadow = top.receiveShadow = false; top.frustumCulled = false; mIn.add(top);
     const WD = "#6a4a30", b = MD.b; box(mIn, 2 * hw + 2 * b, MD.t - 0.004, 2 * hb + 2 * b, "#4a3524", 0, 0, 0);   // 土台と、木のふち（内側のへりが、S0 の画面のへりに重なる）
     for (const sz of [-1, 1]) box(mIn, 2 * hw + 2 * b, MD.t + 0.012, b, WD, 0, 0, sz * (hb + b / 2)); for (const sx of [-1, 1]) box(mIn, b, MD.t + 0.012, 2 * hb, WD, sx * (hw + b / 2), 0, 0);
-    mIn.traverse(o => o.layers.enable(2)); };
+    mIn.traverse(o => o.layers.enable(2));
+    // 12/19 夕 本人「ミニチュアは実在感を持ってほしい」：全景の上のスライドの板・柱・道しるべの灯りは、絵ではなく本物の小さな立体として模型の上に立つ。
+    // 世界 → 08 の舞台 → 目を中心に縮める → 模型の中、の1つの行列。S0 から見ると本物とぴったり重なり、引くと立体として見える
+    if (w.cmxTop) { if (!mini) { mini = w.cmxTop.clone(true); mini.visible = true; mini.matrixAutoUpdate = false; mini.traverse(o => { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; }); mTop.add(mini); }
+      const P = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1), T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), Sc = k => new THREE.Matrix4().makeScale(k, k, k);
+      const RX = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+      mini.matrix.copy(T(0, MD.t, 0)).multiply(RX).multiply(T(ce.x - c0.x, ce.y - c0.y, ce.z - c0.z)).multiply(Sc(lam)).multiply(T(-ce.x, -ce.y, -ce.z)).multiply(T(R.o.x, R.o.y, R.o.z)).multiply(Sc(1 / sg)).multiply(P).multiply(T(-R.p.x, -R.p.y, -R.p.z)); mini.matrixWorldNeedsUpdate = true;
+      for (const c of mini.children) { _m.copy(c.position).applyMatrix4(mini.matrix); c.visible = Math.abs(_m.x) < hw && Math.abs(_m.z) < hb; } } };   // 木のふちの外にはみ出す物（08 の画面の外の物）は置かない
+  let mini = null; const mTop = grp(model, 0, 0, -(MD.hb + MD.b));
   // 模型の面にまっすぐ向いた・画面いっぱいの見え方（08 の絵とぴったり重なる）
   const S0of = SB => { buildModel(); const pc = new V3(0, MD.t, -(MD.hb + MD.b)).applyAxisAngle(XA, MD.tau).add(model.position); return { p: L(pc.x, pc.y, pc.z), yaw: TH * RAD, pitch: PI / 2 - MD.tau, sig: 1, o: c0.clone(), hz: SB.hz, sway: 0 }; };
   // 08 の止まった絵を、模型の上の面に描く（つなぎの始めに1回）
@@ -183,10 +191,11 @@ export function buildCmxC(w, A) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2()), wd = Math.min(2048, Math.max(256, Math.round(size.x))), ht = Math.max(2, Math.round(wd * size.y / size.x));
     if (!rt || rt.width !== wd || rt.height !== ht) { if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(wd, ht, { type: THREE.HalfFloatType }); rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter; topMat.map = rt.texture; topMat.needsUpdate = true; }
     let scene = w.root; while (scene.parent) scene = scene.parent;
+    const keepV = w.places.map(pl => pl.g.visible);   // 描いたあと、場所の見える・見えないを元に戻す（戻さないと、替わった最初の1コマだけ屋台が消えて世界が見えていた）
     const keepM = w.W.matrix.clone(), mood = { ...w.mood }, keepC = [w.mood.topC.clone(), w.mood.horC.clone(), w.mood.landC.clone(), w.mood.seaC.clone(), w.mood.sunC.clone()];
     const R = so83(83), mi = MOODS[w.A[83].mood], pv = w.pres[83];
     w._pid = 83; w.apply(R, 0); w._pid = null; w.applyMood(mi, mi, 0); const hc = w.homeM.color.clone(); if (w.homeCol) w.homeCol(R.sig);
-    g0.visible = false; if (w.cmxHide83) w.cmxHide83();
+    g0.visible = false; if (w.cmxHide83) w.cmxHide83(); if (w.cmxTop) w.cmxTop.visible = false;   // 板と道しるべは模型の上の立体が受け持つ（絵には描かない）
     const fc = scene.fog && scene.fog.color.clone(), fd = scene.fog && scene.fog.density; if (scene.fog) { scene.fog.color.copy(w.mood.horC); scene.fog.density = w.mood.fog * (w.fogWorld ? R.sig : 1); }
     const mask = camera.layers.mask, prev = renderer.getRenderTarget(), bg = scene.background;
     camera.layers.set(2); scene.background = null; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
@@ -195,7 +204,7 @@ export function buildCmxC(w, A) {
     w.W.matrix.copy(keepM); w.W.matrixWorldNeedsUpdate = true;
     Object.assign(w.mood, mood); w.mood.topC.copy(keepC[0]); w.mood.horC.copy(keepC[1]); w.mood.landC.copy(keepC[2]); w.mood.seaC.copy(keepC[3]); w.mood.sunC.copy(keepC[4]);
     const D = w.dome.material.uniforms; D.top.value.copy(keepC[0]); D.hor.value.copy(keepC[1]);
-    w.refreshMood(); };
+    w.refreshMood(); w.places.forEach((pl, i) => { pl.g.visible = keepV[i]; }); };
   { const pp0 = w.portalPass.bind(w); w.portalPass = (renderer, camera, ...rest) => { cam83 = camera; pp0(renderer, camera, ...rest); const tr = w.tr;
       if (tr && tr.F === 83 && tr.T === 84 && !tr._snap) { tr._snap = true; try { if (tr._S0) { mKey = ""; buildModel(); tr._S0.o.copy(c0); }   /* このコマのカメラの位置で模型の形を合わせ直す（カメラはゆっくり漂っている） */ snap(renderer, camera); } catch (e) { console.warn("snap83", e); } } }; }
   buildModel();
@@ -261,7 +270,7 @@ export function buildCmxC(w, A) {
   // 08→09 全景は屋台の台の上の模型だった（1.5秒）：08 の絵は、動き出した瞬間に「台の上の模型を真上から画面いっぱいに見た絵」に替わる（同じ絵なので切れ目は見えない）。
   // そこから引くと木のふち・台・店番が入ってきて、向きを起こしながら 09 の屋台の正面に着く。08 の文字と登壇者は模型の側に置いたまま、一緒に小さくなって薄れる
   const _e0 = new V3(), _e1 = new V3(), _ec = new V3(), _ee = new V3(), _dd = new V3(), BACK = new V3(0, 0, 1).applyAxisAngle(YA, TH * RAD);
-  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.02, uiWorld: 1, uiFade: [0.15, 0.5, 0.05, 0.4], keepDur: true,
+  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.5, uiWorld: 1, uiFade: [0.15, 0.5, 0.05, 0.4], keepDur: true,
     cam: (S, e, W, tr) => { const B = tr.SB; if (!tr._S0) { tr._S0 = S0of(B); tr._SA0 = tr.SA; tr.SA = tr._S0; } const A0 = tr._S0;
       eyeOf(A0, _e0); eyeOf(B, _e1); _ec.copy(_e0).addScaledVector(BACK, 0.32 * _dd.copy(_e1).sub(_e0).dot(BACK)); _ec.y = _e0.y + 0.12;   /* はじめはまっすぐ手前へ引く（軒のちょうちんのあいだ・札の右を通る） */
       const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
