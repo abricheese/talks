@@ -216,7 +216,8 @@ export function buildCmxC(w, A) {
     eave.forEach((l, i) => { l.rotation.z = 0.07 * Math.sin(TAU * t / 3.6 + i * 0.9); });
     // 店番（12/19 昼の作り直し）：お客（カメラ）から紙が来る → 見もせず腕だけ後ろへ回して奥へ放る → 奥の人が作った板が戻る → そのまま前へ差し出す。9秒の切れ目のない繰り返し。
     // 10（st.b = 1）は同じ流れのまま、何も分かっていない様子：体がふらふら、目がぐるぐる、頭の横に「？」、紙は逆さに持ち上げて眺める
-    { const aho = st.b, p = ((t / 9) % 1 + 1) % 1, seg = (a, b) => smooth((p - a) / (b - a)), pk = 0;
+    { const arr84 = !tr && id === 84; if (arr84 && !st.was84) st.t9 = t; st.was84 = arr84;   // 12/19 本人「9ページ目に移動したタイミングでちょうど受け取って後ろに流すっていうのが始まるタイミングがいい」：09に着いた時から数える
+      const aho = st.b, p = tr && tr.T === 84 ? 0 : ((((t - (st.t9 ?? 0)) / 9) % 1) + 1) % 1, seg = (a, b) => smooth((p - a) / (b - a)), pk = 0;
       const sw = seg(0.2, 0.31) - seg(0.6, 0.73), hold = seg(0.09, 0.13) * (1 - seg(0.2, 0.25)), give = seg(0.71, 0.78) * (1 - seg(0.84, 0.93));
       keeper.rotation.y = 0; keeper.rotation.x = 0; keeper.rotation.z = aho * (0.09 + 0.07 * Math.sin(TAU * t / 3)); keeper.position.y = 0.012 * Math.sin(TAU * t / 4.5);
       arm.rotation.y = PI * sw; arm.rotation.x = -0.1 - 0.55 * aho * hold - 0.18 * give; arm.position.z = 0; armM.position.z = 0.36 + 0.1 * give;
@@ -260,7 +261,7 @@ export function buildCmxC(w, A) {
   // 08→09 全景は屋台の台の上の模型だった（1.5秒）：08 の絵は、動き出した瞬間に「台の上の模型を真上から画面いっぱいに見た絵」に替わる（同じ絵なので切れ目は見えない）。
   // そこから引くと木のふち・台・店番が入ってきて、向きを起こしながら 09 の屋台の正面に着く。08 の文字と登壇者は模型の側に置いたまま、一緒に小さくなって薄れる
   const _e0 = new V3(), _e1 = new V3(), _ec = new V3(), _ee = new V3(), _dd = new V3(), BACK = new V3(0, 0, 1).applyAxisAngle(YA, TH * RAD);
-  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.02, uiWorld: 1, uiFade: [0.86, 0.99, 0.05, 0.4], keepDur: true,
+  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.02, uiWorld: 1, uiFade: [0.15, 0.5, 0.05, 0.4], keepDur: true,
     cam: (S, e, W, tr) => { const B = tr.SB; if (!tr._S0) { tr._S0 = S0of(B); tr._SA0 = tr.SA; tr.SA = tr._S0; } const A0 = tr._S0;
       eyeOf(A0, _e0); eyeOf(B, _e1); _ec.copy(_e0).addScaledVector(BACK, 0.32 * _dd.copy(_e1).sub(_e0).dot(BACK)); _ec.y = _e0.y + 0.12;   /* はじめはまっすぐ手前へ引く（軒のちょうちんのあいだ・札の右を通る） */
       const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
@@ -272,7 +273,7 @@ export function buildCmxC(w, A) {
   // 09→10（12/19 昼 本人「同じアングルでそのまま文字だけ変える」）：カメラは動かない。文字は置いた場所で入れ替わり、店番が何も分かっていない様子に変わる（0.8秒）
   FX["84>85"] = { dur: 800, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.3, 0.7, 0.05, 0.45], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : smooth(u); } };
   // 10→11 のれんを分けて裏へ（1.2秒）：布が左右に開き、そのあいだをまっすぐ進む。裏の作業灯は、くぐるあいだに明るくなる
-  FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.6, 0.9, 0.04, 0.3], keepDur: true,
+  FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.15, 0.45, 0.04, 0.3], keepDur: true,
     cam: (S, e) => { S.p.y -= 0.2 * smooth(e / 0.5) * (1 - smooth((e - 0.8) / 0.2)); },   /* 軒のちょうちんの下とのれんを、少しかがんでくぐる（ちょうちんの下すれすれを通っていた） */
     fx: (u, W, tr, end) => { st.part = end ? 0 : smooth((u - 0.1) / 0.32) * (1 - smooth((u - 0.86) / 0.14)); st.lamp = end ? (u > 0.5 ? 1 : 0.12) : lerp(0.12, 1, smooth((u - 0.35) / 0.4)); } };
   // 11→12（12/19 作り直し。08→09 の模型と同じ「大きさが変わる」動きにしない）：作業のコマが仕上げた紙を台の上へすべらせ、カメラはその紙を追う（1.2秒）。

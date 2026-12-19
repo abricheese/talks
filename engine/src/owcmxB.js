@@ -83,9 +83,10 @@ export function buildCmxB(w, A) {
   const R0 = 0.16;
   const lanGeo = (() => { const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
     return mergeGeometries([col(new THREE.SphereGeometry(1, low ? 8 : 12, low ? 6 : 8).scale(1, 1.25, 1), "#ffbe5c"), col(new THREE.CylinderGeometry(0.5, 0.5, 0.28, 8).translate(0, 1.3, 0), "#2a2222"), col(new THREE.CylinderGeometry(0.5, 0.5, 0.28, 8).translate(0, -1.3, 0), "#2a2222")]); })();
-  const lanM = new THREE.InstancedMesh(lanGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }), N); lanM.frustumCulled = false; gLan.add(lanM);
+  const lanM = new THREE.InstancedMesh(lanGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }), N); lanM.frustumCulled = false; gLan.add(lanM); lanM.visible = false;   // 12/19 本人：07の足元のちょうちんは消す
   const haloM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: "#ff9a3c", transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), N); haloM.frustumCulled = false; haloM.renderOrder = 2; gLan.add(haloM);
   const m4 = new THREE.Matrix4();
+  haloM.visible = false;
   const setLans = t => {
     for (let i = 0; i < N; i++) {
       let s = 0.62 * R0; const y = land[i].y + s * 1.4 + (wet[i] ? 0.035 * Math.sin(TAU * t / 4 + ph[i]) : 0);
@@ -136,13 +137,14 @@ export function buildCmxB(w, A) {
   gShore.add(ribbon(coast, [-8.6, -7, -4.5, -2, 0.5, 1.5, 2.5, 4], s => (s < -8 ? -0.02 : prof(s)), SAND));
   // 砂の桜島（初版の比喩）。本物と同じ断面を小さくしたもの
   const mount = grp(gShore, MT[0], 0.03, MT[1]);
+  mount.visible = false;   // 12/19 本人「7ページ目の足元に大量に置かれてる不自然な灯籠とか、あと桜島の砂像とかはもう使わないのでいらなくない？何の伏線でもないし消して」
   { const pr = [[0.01, 5.55], [0.75, 5.6], [1.25, 6.0], [1.9, 5.5], [3.0, 3.9], [4.6, 2.2], [6.4, 0.95], [8.2, 0.22], [9.3, 0.0]].map(q => new THREE.Vector2(q[0] * 0.056, q[1] * 0.068));
     const ge = new THREE.LatheGeometry(pr, 20), p = ge.attributes.position, rr = rng(77);
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 + (rr() - 0.5) * (y > 0.02 && y < 0.36 ? 0.2 : 0.03); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.92); }
     for (let j = 0; j < pr.length; j++) p.setXYZ(20 * pr.length + j, p.getX(j), p.getY(j), p.getZ(j));   // 回した面の合わせ目（最初と最後の列）を同じ点にそろえる（寄ったときに細いすき間から向こうが見えていた）
     ge.computeVertexNormals();
     const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: "#c9ad7e", emissive: "#c9ad7e", emissiveIntensity: 0.1, roughness: 1, flatShading: true, toneMapped: false, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; mount.add(m); mount.userData.mat = m.material; }
-  { // バケツとスコップ（砂で作った物だと分かるように）
+  if (false) { // バケツとスコップ・足跡（砂の桜島をやめたので置かない）
     const bk = grp(gShore, MT[0] + 0.78, 0.03, MT[1] + 0.42); const b = cyl(bk, 0.085, 0.065, 0.15, M("#e0523f", { rough: 0.6 }), 0, 0, 0, 14); b.material.side = THREE.DoubleSide; cyl(bk, 0.07, 0.07, 0.01, "#a8997a", 0, 0.125, 0, 14);
     const sv2 = grp(gShore, MT[0] + 0.58, 0.045, MT[1] + 0.62, 0.7); const hd = box(sv2, 0.07, 0.012, 0.11, "#3f8fd0", 0, 0, 0.14); hd.rotation.x = 0.12; const hs = cyl(sv2, 0.011, 0.011, 0.2, "#c9a877", 0, 0, 0, 6); hs.rotation.x = PI / 2; hs.position.set(0, 0.012, 0);
     // 足跡（作った人が右手前から歩いてきた）と、波にならされた前の山の跡
@@ -196,10 +198,11 @@ export function buildCmxB(w, A) {
     _d.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_e1).sub(_d); S.sway = 0; };
   FX["24>80"] = { dur: 1400, hop: 0, flat: true, cam: straight() };
   FX["80>81"] = { dur: 1500, hop: 0, flat: true };
-  FX["81>82"] = { dur: 1400, hop: 0, flat: true, cam: straight(DIP) };
+  FX["81>82"] = { dur: 1400, hop: 0, flat: true, uiWorld: 1, uiFade: [0.1, 0.45, 0.05, 0.35], keepDur: true, cam: straight(DIP) };
   // 82>83（12/19 作り直し）：砂の桜島を画面に入れたまま、カメラが真上へ上がり、上がりながら下を向く。砂には寄らない。上がるほど朝になる（空と光は m0・m1 で夜→朝）
   const MTW = L(MT[0], 0.12, MT[1]);   // 砂の桜島（世界の座標）
-  FX["82>83"] = { dur: 1500, hop: 0, flat: true, m0: 0.12, m1: 0.7, uiWorld: 1, uiFade: [0.72, 0.97, 0.03, 0.3], keepDur: true,
+  // 12/19 本人「全部画面遷移した後で文字とかがスッとフェードで現れるようになってる」「12ページ目の画面遷移の UI の表示の仕方とかが良くて」：着く側の文字は遷移の前半、遠くにあるうちに見えてくる（11→12 と同じ）
+  FX["82>83"] = { dur: 1500, hop: 0, flat: true, m0: 0.12, m1: 0.7, uiWorld: 1, uiFade: [0.08, 0.4, 0.03, 0.3], keepDur: true,
     cam: (S, e, W, tr) => { const A0 = tr.SA, B0 = tr.SB; eyeOf(A0, _e0); eyeOf(B0, _e1);
       const up = e, side = e * e * (0.4 + 0.6 * e);   // 先に上がり、上がりきるころに全景の真ん中の上へ寄る（山なりではなく、ほぼ真上）
       _d.set(lerp(_e0.x, _e1.x, side), _e0.y + (_e1.y - _e0.y) * up * up * (3 - 2 * up) * 0.5 + (_e1.y - _e0.y) * up * 0.5, lerp(_e0.z, _e1.z, side));
