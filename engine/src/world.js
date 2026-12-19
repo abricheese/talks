@@ -898,7 +898,7 @@ export class World {
   /** 表紙の板に k ページ目を描き直す（板のページどうしの切り替え） */
   redrawCover(k) {
     const c = this.cover; c.k = k; const sc = scenes[k];
-    if (sc && sc.kind === "slide2d" && sc.photos && sc.photos[0] && !sc.slideImg) { const im = new Image(); im.onload = () => { if (this.cover.k === k) this.redrawCover(k); }; im.src = typeof sc.photos[0] === "string" ? sc.photos[0] : sc.photos[0].src; sc.slideImg = im; }
+    if (sc && sc.kind === "slide2d" && sc.photos && sc.photos[0] && !sc.slideImg) { sc.slideImgs = sc.photos.map(p => { const im = new Image(); im.onload = () => { if (this.cover.k === k) this.redrawCover(k); }; im.src = typeof p === "string" ? p : p.src; return im; }); sc.slideImg = sc.slideImgs[0]; }   // 12/19：2Dの2枚目は写真を何枚でも（左の1枚を縦長に、残りを右に縦に積む）
     if (!c.w) return;
     const W = c.canvas.width, H = c.canvas.height; drawCover(c.canvas.getContext("2d"), W, H, scenes[k]); c.tex.needsUpdate = true;
   }
@@ -1383,7 +1383,7 @@ function drawSlide2d(ctx, W, H, s, u, x, font) {
   const LJ = { big: "大", mid: "中", small: "小" };   // common.js が印を外して s.lv（big / mid / small）に入れてある
   const lines = (s.screen || []).map((t, j) => { const m = /^【(大|中|小)】/.exec(t); return { lv: m ? m[1] : LJ[s.lv && s.lv[j]] || "中", t: t.replace(/^【(大|中|小)】/, "") }; });
   const ph = s.slideImg && s.slideImg.complete && s.slideImg.naturalWidth ? s.slideImg : null;
-  const right = ph ? W * 0.5 : W - x;
+  const right = ph ? W * 0.55 : W - x;   // 写真があるときは文字を左半分に
   // 12/19：左下は登壇者とQRの場所なので、文字は画面の上 68% までに収める（はみ出すなら全体を少しずつ縮める）
   const lay = (sc, draw) => {
     const top = H * 0.11; if (draw) { ctx.fillStyle = "#1f6f62"; ctx.fillRect(x, top, 90 * u, 10 * u); }
@@ -1399,9 +1399,15 @@ function drawSlide2d(ctx, W, H, s, u, x, font) {
   };
   let sc = 1; while (sc > 0.6 && lay(sc, false) > H * 0.68) sc -= 0.04;
   lay(sc, true);
-  if (ph) {   // 右に写真（枠に合わせて切り抜く。縦横比は変えない）
-    const bx = W * 0.54, by = H * 0.14, bw = W * 0.4, bh = H * 0.62, ar = ph.naturalWidth / ph.naturalHeight, br = bw / bh;
-    let sw = ph.naturalWidth, sh = ph.naturalHeight, sx = 0, sy = 0; if (ar > br) { sw = sh * br; sx = (ph.naturalWidth - sw) / 2; } else { sh = sw / br; sy = (ph.naturalHeight - sh) / 2; }
-    ctx.drawImage(ph, sx, sy, sw, sh, bx, by, bw, bh);
-  }
+  // 写真は枠に合わせて切り抜く（縦横比は変えない）。fy：縦に切るときに残す高さの位置（0＝上、0.5＝真ん中）
+  const put = (im, bx, by, bw, bh, fy = 0.5) => { const ar = im.naturalWidth / im.naturalHeight, br = bw / bh;
+    let sw = im.naturalWidth, sh = im.naturalHeight, sx = 0, sy = 0; if (ar > br) { sw = sh * br; sx = (im.naturalWidth - sw) / 2; } else { sh = sw / br; sy = (im.naturalHeight - sh) * fy; }
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 18 * u; ctx.shadowOffsetY = 6 * u; ctx.fillStyle = "#fff"; ctx.fillRect(bx, by, bw, bh); ctx.restore();
+    ctx.drawImage(im, sx, sy, sw, sh, bx, by, bw, bh); };
+  const ims = (s.slideImgs || []).filter(im => im.complete && im.naturalWidth), fyOf = i => (s.photos[i] && s.photos[i].fy != null ? s.photos[i].fy : 0.5);
+  if (ims.length >= 2) {   // 右半分：左に1枚目を縦長、右に残りを縦に積む
+    const bx = W * 0.575, by = H * 0.1, bw = W - x * 0.6 - bx, bh = H * 0.8, g = 16 * u, n = ims.length - 1, rh = (bh - g * (n - 1)) / n, rw = Math.min(bw * 0.52, rh * 1.15), lw = bw - rw - g;
+    put(ims[0], bx, by, lw, bh, fyOf(0));
+    for (let i = 1; i < ims.length; i++) put(ims[i], bx + lw + g, by + (i - 1) * (rh + g), rw, rh, fyOf(i));
+  } else if (ph) put(ph, W * 0.54, H * 0.14, W * 0.4, H * 0.62);
 }
