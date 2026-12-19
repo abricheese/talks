@@ -32,6 +32,7 @@ window.DECK = {
   xpostImage: "../claude-meetup-20261219-xrk/img/x-post-compose.png",
   xpostImageAr: 1176 / 500,
   hashtags: ["claudecommunity", "ClaudeCommunityKagoshima"],   // 12/18 主催のLumaページのもの（スライド作成チャンネルから）。先頭の # は付けない
+  feedTags: ["ClaudeCommunityKagoshima"],   // 12/19 本人「拾ってくるハッシュタグは鹿児島のやつ1つだけでいい」（投稿の呼びかけは hashtags の2つのまま）
   // 文字の大きさの3段（台本の【大】【中】【小】）。ここだけ直せば投影・参加者ページの全ページが変わる（ビルドし直し不要）
   // 数字は【大】を 1 としたときの大きさ
   textLevels: { 大: 1, 中: 0.6, 小: 0.4 },
