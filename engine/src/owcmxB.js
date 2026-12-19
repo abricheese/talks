@@ -109,7 +109,7 @@ export function buildCmxB(w, A) {
   // ドローン2機と横断幕。止まる場所は 630 の下・山の斜面の前（カメラから 1.5m 先、画面の右寄り）。来る前は右へ 3.2m 先の空で待っている（画面の外）
   const BW = 15.1, BH = 1.65, BS = 0.7 / 15.1, BZ = DZ - 1.5, BX = XE * BZ / DZ + 0.02, BY = 5.76;
   const rig = grp(gSky, BX + 3.2, BY, BZ), cloth = grp(rig, 0, BH / 2 + 0.55, 0); rig.scale.setScalar(BS);   // cloth：上の棒を軸に少しゆれる
-  { const c = document.createElement("canvas"); c.width = 2048; c.height = 224; const x = c.getContext("2d"), TXT = "Claude Duetとやり取りした回数";
+  { const c = document.createElement("canvas"); c.width = 2048; c.height = 224; const x = c.getContext("2d"), TXT = "Claude Duetにメッセージを送った回数";
     x.fillStyle = "#f3efe2"; x.fillRect(0, 0, 2048, 224); x.strokeStyle = "#3fd1c4"; x.lineWidth = 10; x.strokeRect(5, 5, 2038, 214);
     x.fillStyle = "#1e2840"; x.textAlign = "center"; x.textBaseline = "middle"; let px = 138; x.font = `700 ${px}px ${FONT}`; const tw = x.measureText(TXT).width; if (tw > 1940) { px = Math.floor(px * 1940 / tw); x.font = `700 ${px}px ${FONT}`; }
     x.fillText(TXT, 1024, 118);
