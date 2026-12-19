@@ -167,6 +167,11 @@ export class AuraPlacer {
       // 12/19 本人「床合わせは結局リセットで解決できるのでは？」：高さも今の頭（目の高さ）から決め直し、4秒のあいだ床を測れたらそちらにする（床合わせのボタンはなくした）
       this.pose = { ...this.pose, x: head.x, z: head.z, ry: ryFromHead(q), floorY: head.y - this.eye }; moved = true;
       this.src = "head"; this.adj = 0; this.samples = []; this.measureUntil = now + 4000; this.highSince = 0;
+      // 12/19 本人「一瞬補正されるけど元の位置に戻る」：前の場所のアンカー（保存して呼び戻したものも）に引き戻されないよう、
+      // 押したあとはこの回の間アンカーを使わず、保存した前の場所も消す（次に入ったときも前の場所に戻らない）
+      if (this.restored) { try { this.restored.delete && this.restored.delete(); } catch {} this.restored = null; }
+      this.restorePending = false; this.restoreUntil = 0; this.anchorOk = false;
+      try { const old = this.store && this.store(this.key); if (old && this.session && this.session.deletePersistentAnchor) this.session.deletePersistentAnchor(old).catch(() => {}); if (this.store) this.store(this.key, ""); } catch { /* 保存なし */ }
       this.changed("正面と高さを置き直した");
     }
     // 6. 床を測る（入ってから 8 秒・床合わせから 4 秒）
@@ -210,7 +215,7 @@ export class AuraPlacer {
       Promise.resolve(pr).then(async a => {
         this.anchorBusy = false;
         if (!a) return;
-        if (ver !== this.ver) { try { a.delete(); } catch {} return; }
+        if (ver !== this.ver || !this.anchorOk) { try { a.delete(); } catch {} return; }
         this.anchor = a; this.note("アンカーで現実に固定した");
         if (a.requestPersistentHandle && this.store) {
           try {
