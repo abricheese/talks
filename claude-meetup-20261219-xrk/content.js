@@ -60,7 +60,7 @@ window.DECK = {
   presenterKeyHash: "", // node tools/make-key.mjs で作る。空のあいだは開発用キー "dev" で動く
 
   // X投稿を拾う手元サーバー（server.mjs）。Macで動かす。
-  feedEndpoint: "/api/x",
+  feedEndpoint: "/api/x?talk=cm1219",
   // 調整中は、Xが取れないときも見本の投稿を出して位置と大きさを見えるようにする。本番は false（取れないときは欄ごと隠す）
   xSampleWhenDown: false,
 
