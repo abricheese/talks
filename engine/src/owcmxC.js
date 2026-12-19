@@ -10,7 +10,7 @@ const OX = -1, OZ = -18, TH = -105, GY = 0.05;   // 場所の原点・向き（�
 const EYH = 1.72, EYZ = 6;
 const KOMA = "#d99a5b", KOMA2 = "#8fb3c9", LAN = "#ffb347";
 const CAM = {   // 各ページのカメラ（場所の中の座標。y は砂の面から）と縮尺
-  84: [-3.2, EYH, 12.4, 1], 85: [-2.0, EYH, 6.5, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
+  84: [-2.0, EYH, 10.2, 1], 85: [-2.0, EYH, 6.5, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
 };
 
 export function buildCmxC(w, A) {
@@ -18,7 +18,7 @@ export function buildCmxC(w, A) {
   const low = KIT.low, FX = w.FX, YA = new V3(0, 1, 0);
   if (!MOODS.yatai) MOODS.yatai = { ...MOODS.night, fog: 0.014, hemi: 0.82 };
   const L = (x, y, z) => new V3(x, y + GY, z).applyAxisAngle(YA, TH * RAD).add(new V3(OX, 0, OZ));
-  for (const id of [84, 85, 86, 87, 88]) { const c = CAM[id], s = c[3]; A(id, L(c[0], c[1] - EYH * s, c[2] - EYZ * s), TH, "yatai", { ux: id === 84 ? 0.26 : 0, hz: -3.6, sig: s, sway: id === 87 ? 0.6 : 1 }); }
+  for (const id of [84, 85, 86, 87, 88]) { const c = CAM[id], s = c[3]; A(id, L(c[0], c[1] - EYH * s, c[2] - EYZ * s), TH, "yatai", { ux: id === 84 ? 0.2 : 0, hz: -3.6, sig: s, sway: id === 87 ? 0.6 : 1 }); }
 
   const g0 = w.place(OX, 0, OZ, TH, { r: 220, only: [84, 85, 86, 87, 88] }), g = grp(g0, 0, GY, 0);
   const st = { pap: 0, b: 0, push: 0, part: 0, lamp: 0.12, shell: 0, fuse: 0, fw: 0, fwPh: null, t13: -99 };   // 動く物の状態（遷移の fx が書き、止まっているときはページから決める）
@@ -40,7 +40,7 @@ export function buildCmxC(w, A) {
   // のれん：8枚。布は両面。押すと奥へふくらみ、分けると左右へ開く
   const clothM = new THREE.MeshStandardMaterial({ color: "#e8dcc8", side: THREE.DoubleSide, roughness: 1, emissive: "#e8dcc8", emissiveIntensity: 0.22, transparent: true, opacity: 0.86, depthWrite: true, toneMapped: false });
   const bandM = new THREE.MeshStandardMaterial({ color: "#2b3f73", side: THREE.DoubleSide, roughness: 1, emissive: "#2b3f73", emissiveIntensity: 0.25, toneMapped: false });
-  const NW = 0.5, NH = 0.85, NP = 0.525, SPLIT = 1;   // SPLIT：左から1枚目と2枚目のあいだ（x = -1.575）を分けて通る
+  const NW = 0.5, NH = 0.5, NP = 0.525, SPLIT = 1;   // SPLIT：左から1枚目と2枚目のあいだ（x = -1.575）を分けて通る
   const noren = [...Array(8)].map((_, i) => {
     const xl = -2.1 + i * NP, dir = i < SPLIT ? -1 : 1, pv = grp(g, dir < 0 ? xl : xl + NW, 2.02, -1.25), cx = dir < 0 ? NW / 2 : -NW / 2;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(NW, NH, 1, 1), clothM); m.position.set(cx, -NH / 2, 0); pv.add(m);
@@ -59,19 +59,22 @@ export function buildCmxC(w, A) {
   // 文字は 09 の画面の【中】と同じ言葉。09 のあいだだけ濃く、09 を出入りする遷移で薄くなる
   const signs = [];
   const sign = (who, l1, l2, x, y, z, a, b) => {
-    const cv = document.createElement("canvas"), W = 1024, H = 300; cv.width = W; cv.height = H; const c = cv.getContext("2d");
+    const cv = document.createElement("canvas"), H = l2 ? 300 : 190; let c = cv.getContext("2d"); c.font = "900 110px 'Noto Sans JP', sans-serif"; const W = l2 ? 1024 : Math.ceil(c.measureText(l1).width + 96); cv.width = W; cv.height = H; c = cv.getContext("2d");
     c.fillStyle = "rgba(18,22,30,0.88)"; c.beginPath(); c.roundRect(6, 6, W - 12, H - 12, 36); c.fill(); c.strokeStyle = "#ffd27a"; c.lineWidth = 8; c.stroke();
-    c.fillStyle = "#ffd27a"; c.font = "900 92px 'Noto Sans JP', sans-serif"; c.textBaseline = "middle"; c.fillText(l1, 48, 96);
-    c.fillStyle = "#ffffff"; c.font = "800 84px 'Noto Sans JP', sans-serif"; c.fillText(l2, 48, 210);
+    c.fillStyle = "#ffd27a"; c.font = "900 110px 'Noto Sans JP', sans-serif"; c.textBaseline = "middle"; c.fillText(l1, 48, l2 ? 96 : H / 2);
+    if (l2) { c.fillStyle = "#ffffff"; c.font = "800 84px 'Noto Sans JP', sans-serif"; c.fillText(l2, 48, 210); }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false, fog: false });
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2 * H / W), mat); pl.position.set(x, y, z); pl.renderOrder = 5; g.add(pl);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.2 * W / 1024, 2.2 * H / 1024), mat); pl.position.set(x, y, z); pl.renderOrder = 5; g.add(pl);
     const lm = new THREE.LineBasicMaterial({ color: "#ffd27a", transparent: true, toneMapped: false, fog: false });
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(...a), new V3(...b)]), lm); g.add(ln);
-    signs.push({ mats: [mat, lm], objs: [pl, ln] });
+    const A = new V3(...a), B = new V3(...b), D = B.clone().sub(A), len = D.length(); D.normalize();
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([A, B.clone().addScaledVector(D, -0.1)]), lm); g.add(ln);
+    const hm = new THREE.MeshBasicMaterial({ color: "#ffd27a", transparent: true, toneMapped: false, fog: false }), hd = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 12), hm);
+    hd.position.copy(B).addScaledVector(D, -0.08); hd.quaternion.setFromUnitVectors(new V3(0, 1, 0), D); g.add(hd);   // 矢印の先
+    signs.push({ mats: [mat, lm, hm], objs: [pl, ln, hd] });
   };
-  sign("front", "前にいる人", "話し相手のClaude", -0.75, 1.72, 0.45, [0.35, 1.62, 0.45], [1.22, 1.55, -0.62]);
-  sign("back", "後ろにいる人", "作業スレッドのClaude", 1.2, 3.3, -2.5, [1.2, 2.97, -2.5], [1.2, 1.72, -2.5]);
+  sign("front", "話し相手のClaude", "", 0.15, 1.2, 0.25, [0.9, 1.25, 0.2], [1.2, 1.45, -0.72]);
+  sign("back", "作業スレッドのClaude", "", -0.6, 1.72, -0.5, [0.25, 1.62, -0.6], [1.05, 1.36, -2.42]);
   w.idles.push((t, W) => { const tr = W.tr; let a = 0;
     if (!tr) a = W.id === 84 ? 1 : 0; else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = tr.F === 83 ? smooth((k - 0.62) / 0.33) : smooth((k - 0.35) / 0.5); }   /* 08→09 は模型から引くカメラが札のそばを通るので、通りすぎてから濃くする */
     for (const s of signs) { for (const o of s.objs) o.visible = a > 0.003; for (const m of s.mats) m.opacity = a; } });
