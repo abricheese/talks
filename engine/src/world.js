@@ -1409,5 +1409,8 @@ function drawSlide2d(ctx, W, H, s, u, x, font) {
     const bx = W * 0.575, by = H * 0.1, bw = W - x * 0.6 - bx, bh = H * 0.8, g = 16 * u, n = ims.length - 1, rh = (bh - g * (n - 1)) / n, rw = Math.min(bw * 0.52, rh * 1.15), lw = bw - rw - g;
     put(ims[0], bx, by, lw, bh, fyOf(0));
     for (let i = 1; i < ims.length; i++) put(ims[i], bx + lw + g, by + (i - 1) * (rh + g), rw, rh, fyOf(i));
-  } else if (ph) put(ph, W * 0.54, H * 0.14, W * 0.4, H * 0.62);
+  } else if (ph) {   // 12/19 本人「トリミングするな」：1枚のときは切り抜かず、右の枠に全体を収める
+    const bx = W * 0.575, by = H * 0.08, bw = W - x * 0.6 - bx, bh = H * 0.84, ar = ph.naturalWidth / ph.naturalHeight;
+    const w = Math.min(bw, bh * ar), h = w / ar; put(ph, bx + (bw - w) / 2, by + (bh - h) / 2, w, h);
+  }
 }
