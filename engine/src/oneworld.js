@@ -307,6 +307,20 @@ export class OneWorld {
       m.identity(); tr.uiFlew = true; tr.uiLanded = g < 0.03;   // 自分で動いて入ってきた組だけ、落ち着くときに少し揺らす（world.js）
       if (g > 0.0005) { const dz = EYE.z, hw = dz * TAN * a + 3.1, hh = dz * TAN + 2.1, t = Math.min(hw / Math.max(1e-4, Math.abs(D.x)), hh / Math.max(1e-4, Math.abs(D.y))); m.premultiply(_m2.makeTranslation(D.x * t * g, D.y * t * g, 0)); }
     }
+    if (tr.sp.uiThrow) {   // 12/19 本人「10ページ目の文字がこう手前から視聴者の方からバーンって飛んできて投げ込まれて、9ページ目の UI を吹き飛ばして10ページ目が前に表示される」：重さのある物の動き（投げ込まれ、当たった板は弾かれて落ちる）
+      const pg = this.prog(), HIT = tr.sp.uiThrow, sc = Math.hypot(m.elements[0], m.elements[1], m.elements[2]); _v.set(0, 1.7, 0).applyMatrix4(m);
+      const R = this._mR || (this._mR = new THREE.Matrix4()), Q = this._mQ || (this._mQ = new THREE.Matrix4());
+      const spin = (ax, ay, az) => { R.makeRotationFromEuler(new THREE.Euler(ax, ay, az)); Q.makeTranslation(-_v.x, -_v.y, -_v.z); m.premultiply(Q).premultiply(R); Q.makeTranslation(_v.x, _v.y, _v.z); m.premultiply(Q); };
+      if (arr) {   // 投げ込まれる側：お客（カメラ）の右下の手もとから、山なりに飛んで自分の場所に当たって止まる。着いた後に少しだけ揺れて落ち着く
+        const k = Math.min(1, pg / HIT), s0 = new V3(EYE.x + 0.5, EYE.y - 0.5, EYE.z - 1.6);
+        if (k < 1) { const e = k, dx = (s0.x - _v.x) * (1 - e), dz = (s0.z - _v.z) * (1 - e), dy = (s0.y - _v.y) * (1 - e) + 1.1 * sc * Math.sin(Math.PI * e) * (1 - e * 0.3);
+          spin(0.5 * (1 - e), -0.6 * (1 - e), 0.9 * (1 - e)); m.premultiply(_m2.makeTranslation(dx, dy, dz)); }
+        else { const q = (pg - HIT) / (1 - HIT), w = Math.exp(-5 * q) * Math.sin(14 * q); spin(0, 0, -0.06 * w); m.premultiply(_m2.makeTranslation(-0.05 * sc * w, 0, 0)); }
+      } else {   // 弾かれる側：当たった瞬間から、左上へ弾かれて回りながら落ちていく
+        const q = Math.max(0, pg - HIT * 0.92), t2 = q * (tr.dur / 1000);
+        if (q > 0) { spin(0.8 * t2 * 3, 0.5 * t2 * 3, 2.6 * t2 * 3); m.premultiply(_m2.makeTranslation(-3.2 * sc * t2, (2.2 * t2 - 6.5 * t2 * t2) * sc, -1.2 * sc * t2)); }
+      }
+    }
     return m;
   }
   /** home に置いた文字と写真が、cam の見え方のとき画面に（点より大きく）入っているか */

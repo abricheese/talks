@@ -61,7 +61,7 @@ export function buildCmxC(w, A) {
   const qm = (() => { const cv = document.createElement("canvas"); cv.width = cv.height = 256; const c = cv.getContext("2d"); c.font = "900 220px 'Noto Sans JP', sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#1a1e28"; c.lineWidth = 26; c.strokeText("?", 128, 138); c.fillStyle = "#ffd27a"; c.fillText("?", 128, 138);
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false, depthWrite: false, fog: false })); m.rotation.y = -0.39; m.renderOrder = 5; g.add(m); return m; })();
   // のれんの奥で受け取る係（作業スレッドの1人）
-  const recv = koma(g, 0.2, -2.3, M(KOMA2, { e: 0.3 }), 0.92);   // 12/19 昼：09 で店番と模型に隠れないよう左・少し手前へ（1.2, -2.5 → 0.2, -2.3）。暗い奥でも見えるよう少し光らせる
+  const recv = koma(g, 0.2, -2.3, M(KOMA2, { e: 0.3 }), 0.92); recv.visible = false;   // 12/19 本人「11ページ目の作業スレッドと位置が違いすぎる」「のれんに隠れるぐらいでも」：手前の受け取る人は置かず、作業場の奥のコマ（11と同じ人）を作業スレッドにする   // 12/19 昼：09 で店番と模型に隠れないよう左・少し手前へ（1.2, -2.5 → 0.2, -2.3）。暗い奥でも見えるよう少し光らせる
   // 12/19 朝 本人「図で示すのなら図の説明を入れるべき、前にいる人と後ろにいる人の比喩表現の説明」：09 の図の札（人の頭の上に、細い線でつなぐ）。
   // 09 のあいだだけ濃く、09 を出入りする遷移で薄くなる
   const signs = [];
@@ -82,7 +82,7 @@ export function buildCmxC(w, A) {
   };
   // 12/19 昼 本人「屋台を画面いっぱいに、矢印で、図で見ればわかることを書くな」：札は名前だけ。お客側の台の前の面に2段で貼り、それぞれの人へ矢印を上に伸ばす（顔・ちょうちん・屋根に重ならない）
   sign("front", "話し相手のClaude", "", 0.54, 0.26, 0.07, [1.02, 0.4, 0.07], [1.05, 1.06, 0.07], 1.5);   // 矢印は台の前の面に沿って上へ（09 のカメラから見て、先が人の体に重なる所まで）
-  sign("back", "作業スレッドのClaude", "", 0, 0.66, 0.07, [-0.15, 0.8, 0.07], [-0.2, 1.16, 0.07], 1.5);
+  sign("back", "作業スレッドのClaude", "", 0, 0.66, 0.07, [-0.25, 0.94, 0.12], [-1.85, 1.05, -9.25], 1.5);   // 作業場の奥のコマ（11で話しかける人）を指す
   w.idles.push((t, W) => { const tr = W.tr; let a = 0;
     if (!tr) a = W.id === 84 || W.id === 85 ? 1 : 0; else if (tr.F + tr.T === 169) a = 1; else if (tr.T === 85 || tr.F === 85) { const u = W.u ?? 0, k = tr.F === 85 ? 1 - u : u; a = smooth((k - 0.6) / 0.3); } else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = tr.F === 83 ? smooth((k - 0.62) / 0.33) : smooth((k - 0.6) / 0.3); }   /* 08→09 は模型から引くカメラが札のそばを通るので、通りすぎてから濃くする */
     for (const s of signs) { for (const o of s.objs) o.visible = a > 0.003; for (const m of s.mats) m.opacity = a; } });
@@ -240,13 +240,13 @@ export function buildCmxC(w, A) {
       keeper.updateWorldMatrix(true, true); _hs.set(0, 0.05, 0.6 + 0.1 * give); arm.localToWorld(_hs); g.worldToLocal(_hs);   // 手の先（場所の中の座標）
       const S0 = _p.set(2.7, 1.05, 1.7), RX = 0.1, RY = 0.915, RZ = -1.72;   // 画面の右の外（お客の側）と、奥の人の前の棚の上
       // 紙きれ：お客から手へ → 手に持ったまま後ろへ → 奥の人の前へ放る → 板の下に隠れる
-      { const k0 = seg(0.0, 0.1), k2 = seg(0.31, 0.4), inHand = p >= 0.1 && p < 0.31; scrap.visible = p < 0.49;
+      { const k0 = seg(0.0, 0.1), k2 = seg(0.31, 0.4), inHand = p >= 0.1 && p < 0.31; scrap.visible = p < 0.47;
         if (p < 0.1) { scrap.position.lerpVectors(S0, _hs, k0); scrap.position.y += 0.12 * Math.sin(PI * k0) + 0.08; scrap.rotation.set(-0.5 + 0.3 * k0, -0.39, 0.5 * (1 - k0)); }
         else if (inHand) { scrap.position.copy(_hs); scrap.position.y += 0.08 + 0.1 * aho * hold; scrap.rotation.set(lerp(-1.25, -0.1, aho * hold), arm.rotation.y - 0.39 * (1 - sw), PI * aho * seg(0.11, 0.17)); }
-        else { scrap.position.set(lerp(_hs.x, RX, k2), lerp(_hs.y + 0.08, RY + 0.085, k2) + 0.2 * Math.sin(PI * k2), lerp(_hs.z, RZ, k2)); scrap.rotation.set(lerp(-1.25, -PI / 2, k2), PI * (1 - k2), PI * aho); if (k2 >= 1) { scrap.position.set(RX, RY, RZ + 0.08); scrap.rotation.set(-PI / 2, 0, PI * aho); } } }
+        else { scrap.position.set(lerp(_hs.x, RX, k2), lerp(_hs.y + 0.08, RY + 0.085, k2) + 0.2 * Math.sin(PI * k2), lerp(_hs.z, RZ, k2)); scrap.rotation.set(lerp(-1.25, -PI / 2, k2), PI * (1 - k2), PI * aho); if (k2 >= 1) { scrap.position.set(RX, RY, lerp(RZ + 0.08, -3.6, seg(0.4, 0.47))); scrap.rotation.set(-PI / 2, 0, PI * aho); } } }   // 棚に落ちたら、のれんの奥（作業場）へすべっていく
       // 色の板：奥の人の前で紙の上に描き上がる → 手へ放り返す → 持ったまま前へ → 立ててお客へ差し出す → お客の手もとへ
-      { const gr = seg(0.4, 0.5), k1 = seg(0.5, 0.6), up = seg(0.66, 0.76), out = seg(0.8, 0.95); board.visible = p > 0.4 && p < 0.95; board.scale.setScalar(Math.max(0.001, gr));
-        if (p < 0.5) { board.position.set(RX, RY + 0.012, RZ - 0.17 + 0.17); board.rotation.set(-PI / 2, 0, 0); board.position.z = RZ - 0.09; }
+      { const gr = seg(0.4, 0.5), k1 = seg(0.5, 0.6), up = seg(0.66, 0.76), out = seg(0.8, 0.95); board.visible = p > 0.42 && p < 0.95; board.scale.setScalar(1);
+        if (p < 0.5) { board.position.set(RX, RY + 0.012, lerp(-3.6, RZ - 0.09, seg(0.42, 0.5))); board.rotation.set(-PI / 2, 0, 0); }   // 奥で作られた板が、棚をすべって戻ってくる
         else if (p < 0.6) { board.position.set(lerp(RX, _hs.x, k1), lerp(RY + 0.012, _hs.y + 0.05, k1) + 0.2 * Math.sin(PI * k1), lerp(RZ - 0.09, _hs.z, k1)); board.rotation.set(-PI / 2, 0, 0); }
         else if (p < 0.8) { board.position.copy(_hs); board.position.y += 0.05 + 0.03 * up; board.rotation.set(lerp(-PI / 2, -0.08, up), arm.rotation.y * 0 - 0.39 * up, 0); }
         else { const hx = _hs.x, hy = _hs.y + 0.08, hz = _hs.z; board.position.set(lerp(hx, S0.x, out), lerp(hy, S0.y + 0.25, out) + 0.1 * Math.sin(PI * out), lerp(hz, S0.z, out)); board.rotation.set(-0.08, -0.39, 0); } }
@@ -275,7 +275,7 @@ export function buildCmxC(w, A) {
   // 08→09 全景は屋台の台の上の模型だった（1.5秒）：08 の絵は、動き出した瞬間に「台の上の模型を真上から画面いっぱいに見た絵」に替わる（同じ絵なので切れ目は見えない）。
   // そこから引くと木のふち・台・店番が入ってきて、向きを起こしながら 09 の屋台の正面に着く。08 の文字と登壇者は模型の側に置いたまま、一緒に小さくなって薄れる
   const _e0 = new V3(), _e1 = new V3(), _ec = new V3(), _ee = new V3(), _dd = new V3(), BACK = new V3(0, 0, 1).applyAxisAngle(YA, TH * RAD);
-  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.5, uiWorld: 1, uiFade: [0.15, 0.5, 0.05, 0.4], keepDur: true,
+  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.5, uiWorld: 1, uiFade: [0.02, 0.2, 0.05, 0.4], keepDur: true,
     cam: (S, e, W, tr) => { const B = tr.SB; if (!tr._S0) { tr._S0 = S0of(B); tr._SA0 = tr.SA; tr.SA = tr._S0; } const A0 = tr._S0;
       eyeOf(A0, _e0); eyeOf(B, _e1); _ec.copy(_e0).addScaledVector(BACK, 0.32 * _dd.copy(_e1).sub(_e0).dot(BACK)); _ec.y = _e0.y + 0.12;   /* はじめはまっすぐ手前へ引く（軒のちょうちんのあいだ・札の右を通る） */
       const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
@@ -285,7 +285,7 @@ export function buildCmxC(w, A) {
     fx: (u, W, tr, end) => { if (end) return; if (tr._S0) W.ppS = [tr._S0, tr.SB];
       for (const pl of only83()) pl.g.visible = false; for (const pl of others()) pl.g.visible = false; if (W.cmxHide83) W.cmxHide83(); g0.visible = true; } };
   // 09→10（12/19 昼 本人「同じアングルでそのまま文字だけ変える」）：カメラは動かない。文字は置いた場所で入れ替わり、店番が何も分かっていない様子に変わる（0.8秒）
-  FX["84>85"] = { dur: 800, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.3, 0.7, 0.05, 0.45], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : smooth(u); } };
+  FX["84>85"] = { dur: 1300, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiThrow: 0.42, uiFade: [0.0, 0.01, 0.85, 0.98], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : smooth(u); } };
   // 10→11 のれんを分けて裏へ（1.2秒）：布が左右に開き、そのあいだをまっすぐ進む。裏の作業灯は、くぐるあいだに明るくなる
   FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.15, 0.45, 0.04, 0.3], keepDur: true,
     cam: (S, e) => { S.p.y -= 0.2 * smooth(e / 0.5) * (1 - smooth((e - 0.8) / 0.2)); },   /* 軒のちょうちんの下とのれんを、少しかがんでくぐる（ちょうちんの下すれすれを通っていた） */
