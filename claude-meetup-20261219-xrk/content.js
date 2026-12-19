@@ -84,8 +84,8 @@ window.DECK = {
       id: "p02s", no: "02", kind: "slide2d",
       title: "MeetupきっかけでClaude沼へ",
       screen: ["【大】MeetupきっかけでClaude沼へ", "【中】10/31 Claude Meetup：LTしたくて使い始めた", "【中】11/21 Claude Workshop：枠が足りずMaxプランに変更", "【中】今：Claude Duet中心で使いまくり"],
-      photo: "10/31の登壇でグラスから見た景色、おおえびさんのポスト（10/31）、Maxプランに変えるポスト（11/21）",
-      photos: [{ src: "../claude-meetup-20261219-xrk/img/cm1031-glass.jpg", ar: 2160 / 2880, fy: 0.25 }, { src: "../claude-meetup-20261219-xrk/img/cm1031-post.jpg", ar: 1190 / 1056, fy: 0.05 }, { src: "../claude-meetup-20261219-xrk/img/max-post.jpg", ar: 1172 / 1162, fy: 0 }],
+      photo: "10/31の登壇でグラスから見た景色（切り抜かない。ポスト2枚は小さくなりすぎるので使わない）",
+      photos: [{ src: "../claude-meetup-20261219-xrk/img/cm1031-glass.jpg", ar: 1080 / 1440 }],
       talk: ["Claudeを使い始めたきっかけは、このClaude Meetupです。10月31日の最初の回でLTがしたくて使い始めたんですが、次の11月21日のClaude Workshopでは、もう使える枠が足りなくなって、Maxプランに切り替えました。そこからどんどんハマって、今はClaude Duetを中心に触りまくっています。Claude Duetは、話題ごとのチャンネルでClaudeに作業を頼めるアプリです。"],
     },
     {
