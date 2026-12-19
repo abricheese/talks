@@ -167,7 +167,7 @@ export function buildCmxC(w, A) {
   // 模型の面にまっすぐ向いた・画面いっぱいの見え方（08 の絵とぴったり重なる）
   const S0of = SB => { buildModel(); const pc = new V3(0, MD.t, -(MD.hb + MD.b)).applyAxisAngle(XA, MD.tau).add(model.position); return { p: L(pc.x, pc.y, pc.z), yaw: TH * RAD, pitch: PI / 2 - MD.tau, sig: 1, o: c0.clone(), hz: SB.hz, sway: 0 }; };
   // 08 の止まった絵を、模型の上の面に描く（つなぎの始めに1回）
-  const snap = (renderer, camera) => { buildModel();
+  const snap = (renderer, camera) => {   // 模型の形は S0 を決めたとき（同じコマのカメラの位置）に作ってある。カメラはゆっくり漂うので、ここでは作り直さない
     const size = renderer.getDrawingBufferSize(new THREE.Vector2()), wd = Math.min(2048, Math.max(256, Math.round(size.x))), ht = Math.max(2, Math.round(wd * size.y / size.x));
     if (!rt || rt.width !== wd || rt.height !== ht) { if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(wd, ht, { type: THREE.HalfFloatType }); rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter; topMat.map = rt.texture; topMat.needsUpdate = true; }
     let scene = w.root; while (scene.parent) scene = scene.parent;
@@ -185,7 +185,7 @@ export function buildCmxC(w, A) {
     const D = w.dome.material.uniforms; D.top.value.copy(keepC[0]); D.hor.value.copy(keepC[1]);
     w.refreshMood(); };
   { const pp0 = w.portalPass.bind(w); w.portalPass = (renderer, camera, ...rest) => { cam83 = camera; pp0(renderer, camera, ...rest); const tr = w.tr;
-      if (tr && tr.F === 83 && tr.T === 84 && !tr._snap) { tr._snap = true; try { snap(renderer, camera); } catch (e) { console.warn("snap83", e); } } }; }
+      if (tr && tr.F === 83 && tr.T === 84 && !tr._snap) { tr._snap = true; try { if (tr._S0) { mKey = ""; buildModel(); tr._S0.o.copy(c0); }   /* このコマのカメラの位置で模型の形を合わせ直す（カメラはゆっくり漂っている） */ snap(renderer, camera); } catch (e) { console.warn("snap83", e); } } }; }
   buildModel();
   const HIDE = [[-4, -30], [13, -13], [-20, -22], [-8, -13]];   // 屋台のまわりに重なる XR Kaigi の場所（受賞の舞台・部屋など）は、屋台のページのあいだ描かない
   const others = () => w.places.filter(pl => pl.g !== g0 && HIDE.some(q => Math.abs(pl.g.position.x - q[0]) < 0.01 && Math.abs(pl.g.position.z - q[1]) < 0.01));
