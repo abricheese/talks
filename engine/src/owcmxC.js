@@ -10,7 +10,7 @@ const OX = -1, OZ = -18, TH = -105, GY = 0.05;   // 場所の原点・向き（�
 const EYH = 1.72, EYZ = 6;
 const KOMA = "#d99a5b", KOMA2 = "#8fb3c9", LAN = "#ffb347";
 const CAM = {   // 各ページのカメラ（場所の中の座標。y は砂の面から）と縮尺
-  84: [-1.45, EYH, 6.2, 1], 85: [-2.0, EYH, 6.5, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
+  84: [-1.45, EYH, 6.2, 1], 85: [-1.45, EYH, 6.2, 1], 86: [-1.48, EYH, -3.0, 1], 87: [-2.75, 0.9 + EYH * 0.1, -7.95, 0.1], 88: [-12, EYH, 24, 1],
 };
 
 export function buildCmxC(w, A) {
@@ -52,7 +52,14 @@ export function buildCmxC(w, A) {
   // ---- コマ（人形）：円すいの体と丸い頭。腕は短い棒
   const koma = (par, x, z, col, s = 1) => { const p = grp(par, x, 0, z); cyl(p, 0.12 * s, 0.28 * s, 1.26 * s, col, 0, 0, 0, 20); sph(p, 0.2 * s, col, 0, 1.44 * s, 0); return p; };
   // 店番（話し相手）：台とのれんのあいだに立つ
-  const keeper = koma(g, 1.42, -0.8, KOMA, 1.08), arm = grp(keeper, 0, 1.2, 0), armM = cyl(arm, 0.035, 0.04, 0.46, KOMA, 0, 0, 0, 8); armM.rotation.x = PI / 2; armM.position.set(0, 0, 0.36);
+  const keeper = koma(g, 1.42, -0.8, KOMA, 1.08), arm = grp(keeper, 0, 1.2, 0), armM = cyl(arm, 0.035, 0.04, 0.46, KOMA, 0, 0, 0, 8); armM.rotation.x = PI / 2; armM.position.set(0, 0, 0.36); arm.rotation.order = "YXZ";
+  // 12/19 昼 本人「ただ仲介をしてるだけ感」「10 はアホな感じ」：店番に目（いつもお客＝カメラのほうを見たまま）。10 では目がぐるぐる、頭の横に「？」
+  const face = grp(keeper, 0, 1.44 * 1.08 + 0.02, 0); face.rotation.y = -0.39;
+  const eyes = [-1, 1].map(sx => sph(face, 0.03, "#2a1c14", sx * 0.075, 0.02, 0.196));
+  const guru = [-1, 1].map(sx => { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d"); c.fillStyle = "#fff8ea"; c.beginPath(); c.arc(64, 64, 62, 0, TAU); c.fill(); c.strokeStyle = "#2a1c14"; c.lineWidth = 9; c.lineCap = "round"; c.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU * 2.6, r = 4 + 50 * i / 120; c[i ? "lineTo" : "moveTo"](64 + r * Math.cos(a), 64 + r * Math.sin(a)); } c.stroke();
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); m.position.set(sx * 0.085, 0.02, 0.225); m.rotation.y = sx * 0.38; face.add(m); return m; });
+  const qm = (() => { const cv = document.createElement("canvas"); cv.width = cv.height = 256; const c = cv.getContext("2d"); c.font = "900 220px 'Noto Sans JP', sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = "#1a1e28"; c.lineWidth = 26; c.strokeText("?", 128, 138); c.fillStyle = "#ffd27a"; c.fillText("?", 128, 138);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false, depthWrite: false, fog: false })); m.rotation.y = -0.39; m.renderOrder = 5; g.add(m); return m; })();
   // のれんの奥で受け取る係（作業スレッドの1人）
   const recv = koma(g, 0.2, -2.3, M(KOMA2, { e: 0.3 }), 0.92);   // 12/19 昼：09 で店番と模型に隠れないよう左・少し手前へ（1.2, -2.5 → 0.2, -2.3）。暗い奥でも見えるよう少し光らせる
   // 12/19 朝 本人「図で示すのなら図の説明を入れるべき、前にいる人と後ろにいる人の比喩表現の説明」：09 の図の札（人の頭の上に、細い線でつなぐ）。
@@ -77,11 +84,12 @@ export function buildCmxC(w, A) {
   sign("front", "話し相手のClaude", "", 0.54, 0.26, 0.07, [1.02, 0.4, 0.07], [1.05, 1.06, 0.07], 1.5);   // 矢印は台の前の面に沿って上へ（09 のカメラから見て、先が人の体に重なる所まで）
   sign("back", "作業スレッドのClaude", "", 0, 0.66, 0.07, [-0.15, 0.8, 0.07], [-0.2, 1.16, 0.07], 1.5);
   w.idles.push((t, W) => { const tr = W.tr; let a = 0;
-    if (!tr) a = W.id === 84 ? 1 : 0; else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = tr.F === 83 ? smooth((k - 0.62) / 0.33) : smooth((k - 0.6) / 0.3); }   /* 08→09 は模型から引くカメラが札のそばを通るので、通りすぎてから濃くする */
+    if (!tr) a = W.id === 84 || W.id === 85 ? 1 : 0; else if (tr.F + tr.T === 169) a = 1; else if (tr.T === 85 || tr.F === 85) { const u = W.u ?? 0, k = tr.F === 85 ? 1 - u : u; a = smooth((k - 0.6) / 0.3); } else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = tr.F === 83 ? smooth((k - 0.62) / 0.33) : smooth((k - 0.6) / 0.3); }   /* 08→09 は模型から引くカメラが札のそばを通るので、通りすぎてから濃くする */
     for (const s of signs) { for (const o of s.objs) o.visible = a > 0.003; for (const m of s.mats) m.opacity = a; } });
   // 頼んだ絵（色の板）と、届いた紙きれ
-  const board = grp(g); { const cs = ["#ff8a8a", "#8ad0ff", "#ffe08a", "#9aff9a"]; box(board, 0.46, 0.34, 0.016, "#f4f1e8", 0, -0.17, 0); cs.forEach((c, i) => box(board, 0.2, 0.14, 0.02, M(c, { e: 0.35 }), (i % 2 ? 0.105 : -0.105), (i < 2 ? 0.01 : -0.15), 0)); }
-  const scrap = box(g, 0.2, 0.004, 0.14, M("#f3efe2", { e: 0.3 }), 0, 0, 0);
+  // 色の板（奥で作った物）と、頼みごとの紙きれ。どちらも真ん中が原点の立てた板（寝かせるときは回す）
+  const board = grp(g); board.rotation.order = "YXZ"; { const cs = ["#ff8a8a", "#8ad0ff", "#ffe08a", "#9aff9a"]; box(board, 0.46, 0.34, 0.016, "#f4f1e8", 0, -0.17, 0); cs.forEach((c, i) => box(board, 0.2, 0.14, 0.02, M(c, { e: 0.35 }), (i % 2 ? 0.105 : -0.105), (i < 2 ? 0.01 : -0.15), 0)); }
+  const scrap = grp(g); scrap.rotation.order = "YXZ"; { box(scrap, 0.22, 0.16, 0.006, M("#f3efe2", { e: 0.3 }), 0, -0.08, 0); box(scrap, 0.11, 0.022, 0.008, M("#e6247d", { e: 0.3 }), -0.035, 0.045, 0); for (let k = 0; k < 3; k++) box(scrap, 0.16 - k * 0.03, 0.012, 0.008, "#8a90a0", -0.01 - k * 0.015, 0.012 - k * 0.03, 0); }
 
   // ---- 祭りのまわり：ちょうちんの道（08 の道のつづき）・のぼり・木箱
   { const poles = [[-2.3, 0.35, 2.3], [-5, 3.5, 2.7], [-8.6, 7.2, 2.7], [-12.4, 10.4, 2.7], [-16.5, 13, 2.7]];
@@ -200,24 +208,40 @@ export function buildCmxC(w, A) {
   w.idles.push((t, W) => {
     const tr = W.tr, id = W.id, mine = id >= 84 && id <= 88;
     if (!tr) {
-      st.pap = id >= 87 ? 1 : 0; st.b = id >= 85 ? 1 : 0; st.push = id >= 85 ? 1 : 0; st.part = 0; st.lamp = id >= 86 ? 1 : 0.12; st.shell = id >= 88 ? 1 : 0; st.fuse = 0; st.fw = id === 88 ? 1 : 0; st.fwPh = null; }
+      st.pap = id >= 87 ? 1 : 0; st.b = id >= 85 ? 1 : 0; st.part = 0; st.lamp = id >= 86 ? 1 : 0.12; st.shell = id >= 88 ? 1 : 0; st.fuse = 0; st.fw = id === 88 ? 1 : 0; st.fwPh = null; }
     if (!g0.visible) return;
     const view = (!tr && mine) || (!!tr && tr.F >= 84 && tr.T <= 88) || (!!tr && tr.F === 83 && tr.T === 84);
     if (view) for (const pl of others()) pl.g.visible = false;
     // 軒と道のちょうちんは、ゆっくり揺れる（切れ目のない往復）
     eave.forEach((l, i) => { l.rotation.z = 0.07 * Math.sin(TAU * t / 3.6 + i * 0.9); });
-    // 店番：09 ではお客のほうを向き、板を持ち上げてのれんへ。10 からは、のれんを押す（押しても戻る）
-    const b = st.b, turn = smooth((b - 0.12) / 0.4), a = 0.5 - 0.5 * Math.cos(TAU * t / 2.6), pk = st.push * a * a;
-    keeper.rotation.y = PI * turn; const lift = smooth(b / 0.22) * (1 - smooth((b - 0.6) / 0.25));
-    arm.rotation.x = -1.2 * lift - 0.3 * turn * (1 - lift) - 0.1 * pk; arm.position.z = 0.1 * pk; keeper.rotation.x = -0.05 * pk * turn; keeper.position.y = 0.012 * Math.sin(TAU * t / 4.2);
-    // 色の板：台の上 → 持ち上げる → のれんへ → 通った瞬間に縮んで、紙きれが棚へ落ちる
-    { const k1 = smooth(b / 0.26), k2 = smooth((b - 0.26) / 0.34), k3 = smooth((b - 0.58) / 0.14);
-      board.position.set(1.5625, lerp(lerp(0.93, 2.1, k1), 1.84, k2), lerp(lerp(-0.22, -0.55, k1), -1.2, k2) - 0.22 * k3); board.rotation.x = -PI / 2 * (1 - k1); board.scale.setScalar(Math.max(0.001, 1 - 0.8 * k3)); board.visible = b < 0.72;
-      const f = smooth((b - 0.64) / 0.33); scrap.visible = b > 0.64; scrap.position.set(lerp(1.6, 1.98, f), lerp(1.74, BT + 0.004, f * f), lerp(-1.34, -1.52, f)); scrap.rotation.set(2.2 * (1 - f) * Math.sin(9 * f), 0.5 + 2 * (1 - f), 1.4 * (1 - f)); }
+    // 店番（12/19 昼の作り直し）：お客（カメラ）から紙が来る → 見もせず腕だけ後ろへ回して奥へ放る → 奥の人が作った板が戻る → そのまま前へ差し出す。9秒の切れ目のない繰り返し。
+    // 10（st.b = 1）は同じ流れのまま、何も分かっていない様子：体がふらふら、目がぐるぐる、頭の横に「？」、紙は逆さに持ち上げて眺める
+    { const aho = st.b, p = ((t / 9) % 1 + 1) % 1, seg = (a, b) => smooth((p - a) / (b - a)), pk = 0;
+      const sw = seg(0.2, 0.31) - seg(0.6, 0.73), hold = seg(0.09, 0.13) * (1 - seg(0.2, 0.25)), give = seg(0.71, 0.78) * (1 - seg(0.84, 0.93));
+      keeper.rotation.y = 0; keeper.rotation.x = 0; keeper.rotation.z = aho * (0.09 + 0.07 * Math.sin(TAU * t / 3)); keeper.position.y = 0.012 * Math.sin(TAU * t / 4.5);
+      arm.rotation.y = PI * sw; arm.rotation.x = -0.1 - 0.55 * aho * hold - 0.18 * give; arm.position.z = 0; armM.position.z = 0.36 + 0.1 * give;
+      face.rotation.z = aho * 0.3 * Math.sin(TAU * t / 4.5); eyes.forEach(e => e.scale.setScalar(0.03 * Math.max(0.03, 1 - aho))); guru.forEach((m, i) => { m.visible = aho > 0.02; m.scale.setScalar(Math.max(0.001, aho)); m.rotation.z = (i ? -1 : 1) * TAU * (t / 1.5 % 1); });
+      qm.visible = aho > 0.02; qm.material.opacity = aho; qm.position.set(1.9, 1.86 + 0.03 * Math.sin(TAU * t / 3), -0.8); qm.rotation.z = -0.2 + 0.12 * Math.sin(TAU * t / 4.5); qm.scale.setScalar(0.6 + 0.4 * aho);
+      keeper.updateWorldMatrix(true, true); _hs.set(0, 0.05, 0.6 + 0.1 * give); arm.localToWorld(_hs); g.worldToLocal(_hs);   // 手の先（場所の中の座標）
+      const S0 = _p.set(2.7, 1.05, 1.7), RX = 0.1, RY = 0.915, RZ = -1.72;   // 画面の右の外（お客の側）と、奥の人の前の棚の上
+      // 紙きれ：お客から手へ → 手に持ったまま後ろへ → 奥の人の前へ放る → 板の下に隠れる
+      { const k0 = seg(0.0, 0.1), k2 = seg(0.31, 0.4), inHand = p >= 0.1 && p < 0.31; scrap.visible = p < 0.49;
+        if (p < 0.1) { scrap.position.lerpVectors(S0, _hs, k0); scrap.position.y += 0.12 * Math.sin(PI * k0) + 0.08; scrap.rotation.set(-0.5 + 0.3 * k0, -0.39, 0.5 * (1 - k0)); }
+        else if (inHand) { scrap.position.copy(_hs); scrap.position.y += 0.08 + 0.1 * aho * hold; scrap.rotation.set(lerp(-1.25, -0.1, aho * hold), arm.rotation.y - 0.39 * (1 - sw), PI * aho * seg(0.11, 0.17)); }
+        else { scrap.position.set(lerp(_hs.x, RX, k2), lerp(_hs.y + 0.08, RY + 0.085, k2) + 0.2 * Math.sin(PI * k2), lerp(_hs.z, RZ, k2)); scrap.rotation.set(lerp(-1.25, -PI / 2, k2), PI * (1 - k2), PI * aho); if (k2 >= 1) { scrap.position.set(RX, RY, RZ + 0.08); scrap.rotation.set(-PI / 2, 0, PI * aho); } } }
+      // 色の板：奥の人の前で紙の上に描き上がる → 手へ放り返す → 持ったまま前へ → 立ててお客へ差し出す → お客の手もとへ
+      { const gr = seg(0.4, 0.5), k1 = seg(0.5, 0.6), up = seg(0.66, 0.76), out = seg(0.8, 0.95); board.visible = p > 0.4 && p < 0.95; board.scale.setScalar(Math.max(0.001, gr));
+        if (p < 0.5) { board.position.set(RX, RY + 0.012, RZ - 0.17 + 0.17); board.rotation.set(-PI / 2, 0, 0); board.position.z = RZ - 0.09; }
+        else if (p < 0.6) { board.position.set(lerp(RX, _hs.x, k1), lerp(RY + 0.012, _hs.y + 0.05, k1) + 0.2 * Math.sin(PI * k1), lerp(RZ - 0.09, _hs.z, k1)); board.rotation.set(-PI / 2, 0, 0); }
+        else if (p < 0.8) { board.position.copy(_hs); board.position.y += 0.05 + 0.03 * up; board.rotation.set(lerp(-PI / 2, -0.08, up), arm.rotation.y * 0 - 0.39 * up, 0); }
+        else { const hx = _hs.x, hy = _hs.y + 0.08, hz = _hs.z; board.position.set(lerp(hx, S0.x, out), lerp(hy, S0.y + 0.25, out) + 0.1 * Math.sin(PI * out), lerp(hz, S0.z, out)); board.rotation.set(-0.08, -0.39, 0); } }
+      // 奥の人：紙が届くと棚へかがんで作る
+      const wk = seg(0.38, 0.43) * (1 - seg(0.49, 0.54)); recv.rotation.y = PI + 0.25 * Math.sin(TAU * t / 4.5) * (1 - wk); recv.rotation.x = 0.2 * wk + 0.04 * wk * Math.sin(TAU * t / 0.75);
+      st._pk = pk; }
     // のれん：店番の前の2枚は押されて奥へ。分けるときは、通るすきまの両側が左右へ開く
-    for (const n of noren) { const q = st.part * n.near; n.pv.rotation.z = n.dir * 1.2 * q; n.pv.rotation.x = 0.5 * q + (n.i >= 6 ? 0.46 * pk : n.i === 5 ? 0.12 * pk : 0) + 0.02 * Math.sin(TAU * t / 5 + n.i); }
+    for (const n of noren) { const q = st.part * n.near; n.pv.rotation.z = n.dir * 1.2 * q; n.pv.rotation.x = 0.5 * q + 0.02 * Math.sin(TAU * t / 5 + n.i); }
     // 受け取る係と作業のコマ：小さく体を振って作業
-    recv.rotation.y = PI + 0.25 * Math.sin(TAU * t / 5.2); workers.forEach((k, i) => { k.rotation.x = 0.07 + 0.05 * Math.sin(TAU * t / 2.2 + i * 2); k.rotation.y = 0.3 * Math.sin(TAU * t / 4.4 + i); });
+    workers.forEach((k, i) => { k.rotation.x = 0.07 + 0.05 * Math.sin(TAU * t / 2.2 + i * 2); k.rotation.y = 0.3 * Math.sin(TAU * t / 4.4 + i); });
     { const k = st.pap, e2 = k * k * (3 - 2 * k); papers[2].position.lerpVectors(PAP0, PAP1, e2); workers[1].rotation.x += 0.3 * Math.sin(PI * clamp01(k * 1.4)); }
     workL.intensity = 12 * st.lamp; lampB.material.emissiveIntensity = 0.25 + 1.75 * st.lamp;
     // 花火玉：導火線の火花 → 光の筋になって上がる
@@ -245,8 +269,8 @@ export function buildCmxC(w, A) {
       _dd.set(0, EYH, EYZ).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw); S.p.copy(_ee).sub(_dd); },
     fx: (u, W, tr, end) => { if (end) return; if (tr._S0) W.ppS = [tr._S0, tr.SB];
       for (const pl of only83()) pl.g.visible = false; for (const pl of others()) pl.g.visible = false; if (W.cmxHide83) W.cmxHide83(); g0.visible = true; } };
-  // 09→10 頼んだ絵がのれんの向こうで縮む（1.0秒）：カメラは板を追って少し寄るだけ
-  FX["84>85"] = { dur: 1000, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.38, 0.72, 0.05, 0.36], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : clamp01(u / 0.92); st.push = end ? Math.round(u) : smooth((u - 0.8) / 0.2); } };
+  // 09→10（12/19 昼 本人「同じアングルでそのまま文字だけ変える」）：カメラは動かない。文字は置いた場所で入れ替わり、店番が何も分かっていない様子に変わる（0.8秒）
+  FX["84>85"] = { dur: 800, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.3, 0.7, 0.05, 0.45], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : smooth(u); } };
   // 10→11 のれんを分けて裏へ（1.2秒）：布が左右に開き、そのあいだをまっすぐ進む。裏の作業灯は、くぐるあいだに明るくなる
   FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.6, 0.9, 0.04, 0.3], keepDur: true,
     cam: (S, e) => { S.p.y -= 0.2 * smooth(e / 0.5) * (1 - smooth((e - 0.8) / 0.2)); },   /* 軒のちょうちんの下とのれんを、少しかがんでくぐる（ちょうちんの下すれすれを通っていた） */
