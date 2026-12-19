@@ -133,6 +133,15 @@ export class AuraStage {
     this.frameTex = new THREE.Texture(); this.frameTex.colorSpace = THREE.SRGBColorSpace;
     this.frameAt = 0; this.frameImg = new Image();
     this.frameImg.onload = () => {
+      // 12/19 本番「AURAに映るMacの映像がフリーズ」：届く画像の大きさが途中で変わると、最初に作ったテクスチャに収まらず書き込みに失敗し続けて（GL_INVALID_VALUE: Offset overflows texture dimensions）、最後の絵のまま止まっていた。
+      // 大きさが変わったら、テクスチャを捨てて作り直す（three.js は同じテクスチャの大きさを後から変えられない）
+      const fw = this.frameImg.naturalWidth, fh = this.frameImg.naturalHeight;
+      if (this.frameTex.image && (fw !== this.frameW || fh !== this.frameH)) {
+        const old = this.frameTex; this.frameTex = new THREE.Texture(); this.frameTex.colorSpace = THREE.SRGBColorSpace;
+        if (this.scr.material.map === old) { this.scr.material.map = this.frameTex; this.scr.material.needsUpdate = true; }
+        old.dispose();
+      }
+      this.frameW = fw; this.frameH = fh;
       this.frameTex.image = this.frameImg; this.frameTex.needsUpdate = true; if (this.mirrorLive) this.scr.material.map = this.frameTex;
       const a = this.frameImg.naturalWidth / Math.max(1, this.frameImg.naturalHeight);
       if (a > 0.3 && Math.abs(a - this.aspect) > 0.02) this.setAspect(a);    // 投影の画面の形に合わせて組み直す
