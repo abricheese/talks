@@ -341,7 +341,7 @@ export class OneWorld {
   inView(v, k = 0.94) { const a = this.view && this.view.aspect ? this.view.aspect : 16 / 9, dz = EYE.z - v.z; return dz > 0.3 && Math.abs(v.x) < dz * TAN * a * k && Math.abs(v.y - EYE.y) < dz * TAN * k; }
   personPose() {
     if (this.tr && this.tr.one == null) this.tr.one = this.pairSeen(this.tr);
-    if (!this.tr || !this.ppS || (this.tr.one && !(this.personStay && this.tr.type !== "PORTAL"))) return null;   // personStay（12/14 本人「登壇者は3D空間に存在している。カメラの移動についてこず、移動先に最初からいる」）：出発の場所と行き先の両方に立たせたまま   // 12/1 本人「2つ見えて片方がパッと消えるのはダメ」：近くへの移動と、窓・枠をくぐる移動では、切り抜きは1つだけ。カメラと一緒に進む
+    if (!this.tr || !this.ppS || (this.tr.one && !this.personStay)) return null;   // 12/19 本人「カメラに貼り付くんじゃなくて 3D 空間にもうカメラの映像が置かれてる」：窓・枠をくぐる遷移（PORTAL）でも、手前の登壇者は世界と一緒に寄って外へ流れ、行き先の登壇者は窓の中の絵に先に立っている   // personStay（12/14 本人「登壇者は3D空間に存在している。カメラの移動についてこず、移動先に最初からいる」）：出発の場所と行き先の両方に立たせたまま   // 12/1 本人「2つ見えて片方がパッと消えるのはダメ」：近くへの移動と、窓・枠をくぐる移動では、切り抜きは1つだけ。カメラと一緒に進む
     return this.ppS.map(S => new THREE.Matrix4().copy(this.fullMat(S, this.swK ?? 0, _m)).invert().premultiply(this.W.matrix));
   }
   /** ループの図（文字の層の輪）を、つなぎのあいだだけこちらで置く。T: そのページでの置き場所 */
@@ -393,7 +393,7 @@ export class OneWorld {
       const fc = scene.fog && scene.fog.color.clone(), fd = scene.fog && scene.fog.density; if (scene.fog) { scene.fog.color.copy(this.mood.horC); scene.fog.density = this.mood.fog; }
       const mask = camera.layers.mask, prev = renderer.getRenderTarget(), bg = scene.background;
       // 12/1：窓の中の絵にも、行き先に立っている登壇者の切り抜きを描く（着いてからパッと出ない）。影は窓の絵では使わない（こちらの世界の影の地図が当たって、地面の色が変わって見えていた）
-      const PR = inTr && this.personRef && !tr.one ? this.personRef() : null, pk = PR && PR.P ? { m: PR.P.matrix.clone(), a: PR.P.matrixAutoUpdate, v2: PR.P2 ? PR.P2.visible : false } : null;
+      const PR = inTr && this.personRef && (!tr.one || this.personStay) ? this.personRef() : null, pk = PR && PR.P ? { m: PR.P.matrix.clone(), a: PR.P.matrixAutoUpdate, v2: PR.P2 ? PR.P2.visible : false } : null;
       if (pk) { const P = PR.P; P.layers.enable(2); P.matrixAutoUpdate = false; P.matrix.copy(this.fullMat(this.stateOf(id), kk, _m3)).invert().premultiply(this.W.matrix).multiply(PR.base); P.matrixWorldNeedsUpdate = true; if (PR.P2) PR.P2.visible = false; }
       // 12/1：窓の中の絵に、行き先のページの文字と写真も描く（その世界に置いてあるものとして、窓ごしに見える）
       const jdx = !inTr && !tr && this.uiRef ? [this.k + 1, this.k - 1].find(j => j > 0 && PAGES[j] === id) : null;   // 止まっているあいだも、窓の向こうには次のページの文字と写真が置いてある
