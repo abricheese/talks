@@ -1,8 +1,8 @@
 // 12/19 版 05〜08（場所 80〜83）。XR Kaigi のおわりの夜の浜（場所 24）に残り、その世界の物から次のページが生まれる。
 // 絵コンテ：/mnt/project-files/claude-meetup-20261219/storyboard/gen.mjs（本人が承認した4つの遷移）
-//   24>80  おわりの浜のちょうちんと月で 630：桜島のうしろからちょうちんが湧き、左へ寄り集まって「63」と「0」の輪になる。月は「0」の穴に収まる。ちょうちんは全部で 630 個
-//   80>81  カメラは動かない。ドローン2機が横断幕「Claude Duetとやり取りした回数」を右から運んできて、630 の下で止まる
-//   81>82  630 を組んでいたちょうちんが雨のように浜と海へ降り、カメラは下を向きながら波打ち際へ降りる。灯りの中に、砂で作った小さな桜島と足跡
+//   24>80  桜島の稜線を越える（12/19 本人が選んだ案C）。おわりの浜から斜め上へまっすぐ上がり、桜島の肩をかすめて越えると、裏の海の岩場に立つ大きな 630 が、大きな月を背にした影絵で見える
+//   80>81  カメラは動かない。ドローン2機が横断幕「Claude Duetとやり取りした回数」を右から運んできて、630 の下（岩場の前）で止まる
+//   81>82  来た道を逆に、桜島の肩を越えて浜へ戻り、波打ち際へ降りる。横断幕はそのまま飛び去る。灯りの中に、砂で作った小さな桜島と足跡
 //   82>83  右手前から波が寄せて砂の桜島を洗う。砂の山へ寄り切ると、波の通った所から本物の世界（一周した世界を上空から）。全部のスライドの板がちょうちんの道でつながる
 // 05・06 の文字（630・横断幕の文）は世界の物そのものなので、エンジンが置く文字の板は 80・81 では出さない（uiAlpha を包む）
 // 座標：浜の場所（世界 (-4,0,3)、東向き）と同じ向きの局所座標で作る。x＝浜にそって南が＋、-z＝東（海・桜島のほう）、y＝高さ
@@ -19,34 +19,53 @@ const bez2 = (out, a, c, b, q) => { const g = 1 - q; return out.set(g * g * a.x 
 export function buildCmxB(w, A) {
   const low = KIT.low, FX = w.FX, r = rng(630);
   // ---------------------------------------------------------------- 立ち位置
-  const P80 = L(-12.5, 7, -8);   // おわりの浜から 7m 上・8m 前へ上がり、9度だけ上を向く（ヤシの上を越える。24 の文字と登壇者は下へ出ていく）
-  A(80, P80, -90, "night", { hz: -3.6, pitch: -9 });
-  A(81, P80.clone(), -90, "night", { hz: -3.6, pitch: -9 });
+  // 05・06：桜島の裏（東）の海。目は世界 (78, 3.5, 34.2) あたり（海の面から 4m）、東向き、4度だけ上を向く。おわりの浜の目 (-10, 1.72, -5) から見て、630 も岩場も桜島の真うしろに隠れる
+  const P80 = new V3(84.1, 2.2, 29.68);
+  A(80, P80, -90, "night", { hz: -3.6, pitch: -4 });
+  A(81, P80.clone(), -90, "night", { hz: -3.6, pitch: -4 });
   A(82, L(-7.18, 0, -3.55), -90, "night", { hz: -3.6, sig: 0.54, pitch: 5 });   // 波打ち際。目の高さ 1.2m、砂の桜島まで 3.6m
   A(83, new V3(-15, 0, -14), -90, "night", { ux: 0, hz: -3, sig: 12, pitch: 50, sway: 0.6 });   // 一周した世界の上空（高さ約 68m、東向きに 50度見下ろす）
   { const ua = w.uiAlpha.bind(w); w.uiAlpha = idx => { const id = w.pages[idx]; return id === 80 || id === 81 ? 0 : ua(idx); }; }
 
-  // ---------------------------------------------------------------- 630 のちょうちん（05〜07）と、ドローンの横断幕（06）
-  const gSky = w.place(-4, 0, 3, -90, { r: 1e5, smax: 1e5, only: [80, 81, 82, 83] });
+  // ---------------------------------------------------------------- 05・06：桜島の裏の海。岩場に立つ立体の 630、大きな月、月の道、ドローンの横断幕（06）
+  // 座標は浜の局所（x＝南＝画面の右、-z＝東＝奥）。世界 (X, Y, Z) は 局所 (Z - 3, Y, -4 - X)
+  const gSky = w.place(-4, 0, 3, -90, { r: 1e5, smax: 1e5, only: [80, 81] });
   // 数字の線（1文字の箱は 幅6.2×高さ10、真ん中が原点）
   const ell = (cx, cy, rx, ry, a0, a1) => f => { const a = lerp(a0, a1, f) * RAD; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; };
   const bz3 = (p0, p1, p2, p3) => f => { const g = 1 - f, a = g * g * g, b = 3 * g * g * f, c = 3 * g * f * f, d = f * f * f; return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]]; };
   const chain = (...fs) => f => { const n = fs.length, x = Math.min(n - 1e-6, f * n), i = Math.floor(x); return fs[i](x - i); };
-  const table = fn => { const K = 900, pts = [], len = [0]; for (let i = 0; i <= K; i++) { pts.push(fn(i / K)); if (i) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); } return { pts, len, K, Lt: len[K] }; };
   const strokes = [
-    table(chain(bz3([2.1, 3.75], [-0.6, 4.8], [-2.65, 3.2], [-2.65, -1.9]), ell(0, -1.9, 2.65, 2.65, 180, 360), ell(0, -1.9, 2.65, 2.65, 0, 180))),   // 6
-    table(chain(ell(-0.15, 2.3, 2.45, 2.25, 152, -90), ell(-0.15, -2.2, 2.7, 2.35, 90, -152))),                                                      // 3
-    table(ell(0, 0, 2.65, 4.55, 0, 360)),                                                                                                              // 0（穴に月が収まる）
+    [chain(bz3([2.1, 3.75], [-0.6, 4.8], [-2.65, 3.2], [-2.65, -1.9]), ell(0, -1.9, 2.65, 2.65, 180, 360), ell(0, -1.9, 2.65, 2.65, 0, 180)), false],   // 6
+    [chain(ell(-0.15, 2.3, 2.45, 2.25, 152, -90), ell(-0.15, -2.2, 2.7, 2.35, 90, -152)), false],                                                      // 3
+    [ell(0, 0, 2.65, 4.55, 0, 360), true],                                                                                                             // 0
   ];
-  const Ls = strokes.reduce((a, s) => a + s.Lt, 0), ROWS = 3, cnt = strokes.map(s => 3 * Math.round(N * s.Lt / Ls / 3)); cnt[2] = N - cnt[0] - cnt[1];
-  const DX = [-28.6, -20.8, -13.0], DY = 18, DZ = -45, slot = [];
-  strokes.forEach((s, di) => { const per = cnt[di] / ROWS;
-    for (let rw = 0; rw < ROWS; rw++) for (let j = 0; j < per; j++) {
-      const sl = ((j + 0.25 + 0.5 * (rw % 2)) / per) * s.Lt; let i = 1; while (i < s.K && s.len[i] < sl) i++;
-      const f = (sl - s.len[i - 1]) / (s.len[i] - s.len[i - 1] || 1), tx = s.pts[i][0] - s.pts[i - 1][0], ty = s.pts[i][1] - s.pts[i - 1][1], tl = Math.hypot(tx, ty) || 1, off = (rw - 1) * 0.37;
-      slot.push(new V3(DX[di] + lerp(s.pts[i - 1][0], s.pts[i][0], f) - ty / tl * off, DY + lerp(s.pts[i - 1][1], s.pts[i][1], f) + tx / tl * off, DZ + (r() - 0.5) * 0.5));
-    } });
-  for (let i = N - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = slot[i]; slot[i] = slot[j]; slot[j] = t; }
+  // 630：太い線の立体の文字（月を数字に見立てない。3文字とも月の円の中に収まる大きさ）。岩場の上に立つ
+  const NK = 0.6, NR = 1.0, NX = 35.7, NY = 6.9, NZ = -112, NDX = 4.7;   // 文字の縮尺・線の太さ（箱の単位）・3文字の真ん中（局所）・文字の間隔
+  // カメラに映るのは 80（舞台の長さ）先まで。越えてくるあいだ、630 と岩場は夜の海のもやの向こうから近づくにつれて濃くなる（遠い縁でパッと切れて出ない）。そのための透明度（mats）
+  const mats = [];
+  { const inkM = new THREE.MeshStandardMaterial({ color: "#1c2038", emissive: "#10142a", emissiveIntensity: 1, roughness: 0.7, fog: false, toneMapped: false, transparent: true });
+    const num = grp(gSky, NX, NY, NZ); num.scale.set(NK, NK, NK * 0.8);
+    strokes.forEach(([fn, closed], di) => { const K = 72, pts = []; for (let i = 0; i < (closed ? K : K + 1); i++) { const q = fn(i / K); pts.push(new V3(q[0], q[1], 0)); }
+      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), low ? 80 : 160, NR, low ? 8 : 14, closed), inkM); m.position.x = (di - 1) * NDX / NK; num.add(m);
+      if (!closed) for (const q of [pts[0], pts[K]]) { const c = new THREE.Mesh(new THREE.SphereGeometry(NR, 14, 10), inkM); c.position.set(m.position.x + q.x, q.y, 0); num.add(c); } });
+    // 岩場（低い多面体の岩を寄せた小さな島。海の面 y=-0.5 から、文字の足元 y≈4 まで）
+    const rockM = new THREE.MeshStandardMaterial({ color: "#191a2c", emissive: "#0c0e1c", emissiveIntensity: 1, roughness: 1, flatShading: true, fog: false, toneMapped: false, transparent: true }), rr = rng(63);
+    [[0, 1.4, 0, 7.6, 2.6, 2.8], [-5.6, 0.9, 0.6, 3.0, 2.0, 2.2], [5.9, 0.8, 0.4, 2.8, 1.9, 2.1], [-2.6, 0.3, 2.3, 3.0, 1.5, 1.7], [3.0, 0.2, 2.5, 2.6, 1.4, 1.6], [-7.6, -0.1, 1.5, 1.4, 1.0, 1.2], [7.6, -0.2, 1.7, 1.3, 0.9, 1.1], [0.5, -0.2, 3.6, 1.7, 0.8, 1.0]].forEach(q => {
+      const ge = new THREE.IcosahedronGeometry(1, 1), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const v = new V3(p.getX(i), p.getY(i), p.getZ(i)), k = 1 + 0.22 * Math.sin(v.x * 7.1 + q[0]) * Math.cos(v.z * 5.3 + v.y * 3.7); p.setXYZ(i, v.x * k, Math.min(v.y, 0.62) * k, v.z * k); } ge.computeVertexNormals();
+      const m = new THREE.Mesh(ge, rockM); m.position.set(NX + q[0], q[1], NZ + q[2]); m.scale.set(q[3], q[4] / 0.62, q[5]); m.rotation.y = rr() * 0.5 - 0.25; gSky.add(m); });
+    // 月の道（海の面に映る月あかり）。目から月へ向かう線の上の、細い光の帯
+    const pathM = new THREE.MeshBasicMaterial({ color: "#fff3c8", transparent: true, opacity: 0.5, depthWrite: false, fog: false, toneMapped: false });
+    for (let i = 0; i < 9; i++) { const d = 6 + 2.1 * i, m = new THREE.Mesh(new THREE.PlaneGeometry(1.3 + 0.3 * i + (i % 2 ? 0.7 : 0), 0.0009 * d * d).rotateX(-PI / 2), pathM); m.position.set(31.2 + 0.149 * d + (i % 2 ? 0.2 : -0.15), -0.46, -82 - d); m.renderOrder = 2; gSky.add(m); }   // d：目からの距離。遠い帯ほど奥行きを長くして、画面では同じ細さに見せる
+    mats.push([inkM, 1], [rockM, 1], [pathM, 0.5]);
+    gSky.traverse(o => { o.castShadow = false; o.receiveShadow = false; }); }
+  // 月：おわりの浜の月（24 の持ち物）と同じ見た目の玉。越えるあいだに、浜で見えていた場所から 630 のうしろへ移りながら大きくなる（浜の月そのものは、浜の場所ごと遠くで描かれなくなるので、同じ場所・同じ大きさから引き継ぐ）
+  const MOON0 = new V3(-21, 16, -46), MOON1 = new V3(39.4, 10.25, -137), MR0 = 2.6, MR1 = 14.7;   // 月の下は水平線に沈む（630 の3文字が月の円の中に入る高さ）
+  const moonB = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshBasicMaterial({ color: "#fff3c8", fog: false, toneMapped: false })); moonB.frustumCulled = false; gSky.add(moonB);
+  // 月は、目から見た方角と見かけの大きさで決める（k=0：浜から見た浜の月と同じ方角・大きさ、k=1：裏の海で 630 のうしろ）。置く距離はいつも、映る限界（舞台の長さで 80）のすぐ手前。
+  // こうすると、越えるあいだも月はいつも 630・山・丘のうしろにあり、遠い縁で欠けない。eye・beach・sea：いまの目、浜の側の目、海の側の目（浜の局所）。sig：そのときの縮尺
+  const _m0 = new V3(), _m1 = new V3();
+  const setMoon = (k, eye, sig, beach, sea) => { _m0.copy(MOON0).sub(beach); const t0 = MR0 / _m0.length(); _m0.normalize(); _m1.copy(MOON1).sub(sea); const t1 = MR1 / _m1.length(); _m1.normalize();
+    const D = 79 * sig; _m0.lerp(_m1, k).normalize(); moonB.position.copy(eye).addScaledVector(_m0, D); moonB.scale.setScalar(D * lerp(t0, t1, k)); };
   // 波打ち際の決まり（砂の帯・砂の桜島・波と同じ式）。C0：岸の線の上の点、D：岸にそう向き（北東）、Nn：海のほう
   const C0 = [-11, -8.86], D = [-0.854, -0.52], Nn = [0.52, -0.854];
   const sh = (t, s) => [C0[0] + D[0] * t + Nn[0] * s, C0[1] + D[1] * t + Nn[1] * s];
@@ -63,42 +82,28 @@ export function buildCmxB(w, A) {
   { let guard = 0; while (land.length < N && guard++ < 60000) { const x = -22 + r() * 31, z = -26 + r() * 24;
       if (z > zc(x) - 3.2 || (x > -4.5 && x < 8 && z > -15.5) || Math.hypot(x, z + 19) < 10.4 || Math.hypot(x + 12, z + 13) < 11.3) continue; land.push(new V3(x, -0.5, z)); wet.push(true); } }
   while (land.length < N) { const q = sh(TM - 10 + r() * 9, -8 + r() * 6.5); land.push(new V3(q[0], 0.03, q[1])); wet.push(false); }
-  // 出どころ：桜島のうしろ（24 のカメラから山に隠れる所）。先頭の数個は、おわりの浜に浮かんでいたちょうちんそのもの
-  const lans24 = w.end24Lans || [], moon = w.end24Moon, n24 = lans24.length;
-  const start = [], cA = [], cB = [], dA = [], dB = [], ph = [];
-  const order = slot.map((p, i) => i).sort((a, b) => slot[b].x - slot[a].x), rank = []; order.forEach((i, k) => { rank[i] = k / N; });
-  for (let i = 0; i < N; i++) {
-    const a = (r() - 0.5) * 5, s0 = new V3(1.8 + 0.954 * a, 0.3 + r() * 1.6, -24.7 + 0.304 * a + (r() - 0.5) * 2); start.push(s0);
-    cA.push(new V3((s0.x + slot[i].x) / 2 + (r() - 0.5) * 6, Math.max(s0.y, slot[i].y) + 3 + r() * 5, (s0.z + slot[i].z) / 2 + (r() - 0.5) * 8));
-    cB.push(new V3(land[i].x + (slot[i].x - land[i].x) * 0.22, slot[i].y * 0.55 + 3, land[i].z + (slot[i].z - land[i].z) * 0.3));
-    dA.push(i < n24 ? 0.02 * i : 0.05 + 0.45 * (0.55 * rank[i] + 0.45 * r())); dB.push(0.3 * r()); ph.push(r() * TAU);
-  }
+  // 07 のちょうちん：波打ち際と湾の水の上に、はじめから置いてある（05 の数字を組んでいた演出はやめた。数と場所は 07 の絵のまま）
+  const gLan = w.place(-4, 0, 3, -90, { r: 1e5, smax: 1e5, only: [82, 83] });
+  const ph = land.map(() => r() * TAU), moon = w.end24Moon;
   const R0 = 0.16;
   const lanGeo = (() => { const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute("color", new THREE.BufferAttribute(a, 3)); return g; };
     return mergeGeometries([col(new THREE.SphereGeometry(1, low ? 8 : 12, low ? 6 : 8).scale(1, 1.25, 1), "#ffbe5c"), col(new THREE.CylinderGeometry(0.5, 0.5, 0.28, 8).translate(0, 1.3, 0), "#2a2222"), col(new THREE.CylinderGeometry(0.5, 0.5, 0.28, 8).translate(0, -1.3, 0), "#2a2222")]); })();
-  const lanM = new THREE.InstancedMesh(lanGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }), N); lanM.frustumCulled = false; gSky.add(lanM);
-  const haloM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: "#ff9a3c", transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), N); haloM.frustumCulled = false; haloM.renderOrder = 2; gSky.add(haloM);
-  const m4 = new THREE.Matrix4(), pv = new V3(), sv = new V3();
-  const setLans = (f80, f82, t) => {
+  const lanM = new THREE.InstancedMesh(lanGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }), N); lanM.frustumCulled = false; gLan.add(lanM);
+  const haloM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: "#ff9a3c", transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), N); haloM.frustumCulled = false; haloM.renderOrder = 2; gLan.add(haloM);
+  const m4 = new THREE.Matrix4();
+  const setLans = t => {
     for (let i = 0; i < N; i++) {
-      let s = 1;
-      if (f82 > 0) { const q = clamp01((f82 - dB[i]) / 0.66), qe = Math.pow(q, 1.7); bez2(pv, slot[i], cB[i], land[i], qe); s = lerp(1, 0.62, qe); pv.y += qe * s * R0 * 1.4 + (wet[i] ? 0.035 * Math.sin(TAU * t / 4 + ph[i]) * qe : 0); }
-      else {
-        const q = smooth(clamp01((f80 - dA[i]) / 0.45));
-        if (i < n24) { const l = lans24[i]; sv.set(l.position.x, (l.userData.y0 ?? l.position.y) + 0.25 * Math.sin(TAU * t / (6 + (i % 4)) + i), l.position.z); s = lerp(0.14 / R0, 1, q); } else { sv.copy(start[i]); s = lerp(0.5, 1, q); }
-        bez2(pv, sv, cA[i], slot[i], q); pv.y += 0.06 * Math.sin(TAU * t / 5 + ph[i]) * q;
-      }
-      s *= R0; m4.makeScale(s, s, s).setPosition(pv.x, pv.y, pv.z); lanM.setMatrixAt(i, m4);
-      s *= 2.5; m4.makeScale(s, s, s).setPosition(pv.x, pv.y, pv.z); haloM.setMatrixAt(i, m4);
+      let s = 0.62 * R0; const y = land[i].y + s * 1.4 + (wet[i] ? 0.035 * Math.sin(TAU * t / 4 + ph[i]) : 0);
+      m4.makeScale(s, s, s).setPosition(land[i].x, y, land[i].z); lanM.setMatrixAt(i, m4);
+      s *= 2.5; m4.makeScale(s, s, s).setPosition(land[i].x, y, land[i].z); haloM.setMatrixAt(i, m4);
     }
     lanM.instanceMatrix.needsUpdate = true; haloM.instanceMatrix.needsUpdate = true;
   };
-  // 月：「0」の穴に収まる形と場所
-  const MOON0 = new V3(-21, 16, -46), MOON1 = new V3(DX[2], DY, DZ - 1.6), MS0 = new V3(2.6, 2.6, 2.6), MS1 = new V3(2.02, 3.92, 2.02);
+  const MS0 = new V3(2.6, 2.6, 2.6);
 
-  // ドローン2機と横断幕。止まる場所は 630 の下（カメラから 24m 先）。来る前は右へ 45m 先の空で待っている（24・80 の画面の外）
-  const BW = 15.1, BH = 1.65, BX = -13.34, BY = 8.95, BZ = -25.8;
-  const rig = grp(gSky, BX, BY, BZ), cloth = grp(rig, 0, BH / 2 + 0.55, 0);   // cloth：上の棒を軸に少しゆれる
+  // ドローン2機と横断幕。止まる場所は 630 の下・岩場の前（カメラから 24m 先、画面の右寄り）。来る前は右へ 45m 先の空で待っている（24・80 の画面の外）
+  const BW = 15.1, BH = 1.65, BS = 0.82, BX = 34.3, BY = 2.4, BZ = -106;
+  const rig = grp(gSky, BX, BY, BZ), cloth = grp(rig, 0, BH / 2 + 0.55, 0); rig.scale.setScalar(BS);   // cloth：上の棒を軸に少しゆれる
   { const c = document.createElement("canvas"); c.width = 2048; c.height = 224; const x = c.getContext("2d"), TXT = "Claude Duetとやり取りした回数";
     x.fillStyle = "#f3efe2"; x.fillRect(0, 0, 2048, 224); x.strokeStyle = "#3fd1c4"; x.lineWidth = 10; x.strokeRect(5, 5, 2038, 214);
     x.fillStyle = "#1e2840"; x.textAlign = "center"; x.textBaseline = "middle"; let px = 138; x.font = `700 ${px}px ${FONT}`; const tw = x.measureText(TXT).width; if (tw > 1940) { px = Math.floor(px * 1940 / tw); x.font = `700 ${px}px ${FONT}`; }
@@ -207,12 +212,20 @@ export function buildCmxB(w, A) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(0, 1.78, 3.4); m.renderOrder = 45;   /* 文字と写真（6〜32）より上、右上のQR（50）より下 */ m.frustumCulled = false; m.visible = false; w.carry.add(m); return m; })();
 
   // ---------------------------------------------------------------- つなぎ
-  FX["24>80"] = { dur: 1500, hop: 0, flat: true, linear: true, keepItems: [24] };
-  FX["80>81"] = { dur: 1500, hop: 0, flat: true };
-  FX["81>82"] = { dur: 1200, hop: 0, flat: true };
-  // 82>83：砂の山の、カメラを向いた斜面へまっすぐ寄り切る（斜面の手前 約0.1m。砂にも水にも入らない）。目の場所から世界の置き方を逆算する
+  // 24>80・81>82：桜島の肩を越える。目の通り道は、地図の上ではまっすぐ（世界の x と z は直線）、高さは山なり。向きは東のまま回さない（上下の向きだけ、行き先の向きへ少しずつ）
+  // 高さの決め方：出るとき・着くときは、そのページの文字の板の上を越える（板をすり抜けない）。桜島の肩の上（世界 x≈15）で 6m あまり（山のその場所は 3.4m、頂上は左に 3m）、大隅の丘（世界 (52, 18)、通り道の所で高さ 4m ほど）の上で 5.6m
   const XA = new V3(1, 0, 0), YA = new V3(0, 1, 0), _e0 = new V3(), _e1 = new V3(), _d = new V3();
   const eyeOf = (S, out) => out.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig).add(S.p);
+  const cub = (a, b, c, d, f) => { const g = 1 - f; return g * g * g * a + 3 * g * g * f * b + 3 * g * f * f * c + f * f * f * d; };
+  // 文字の板のそばでは、地図の上の進みをゆっくりにして先に高さをかせぐ（出るとき：上がってから進む。着くとき：板の上を越えてから降りる）
+  const ridge = (hA, hB, sOf) => (S, e, W, tr) => { eyeOf(tr.SA, _e0); eyeOf(tr.SB, _e1); const y = cub(_e0.y, hA, hB, _e1.y, e); _e1.lerpVectors(_e0, _e1, sOf(e)); _e1.y = y;
+    _d.copy(EYE).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_e1).sub(_d); S.sway = 0;
+    flyK = tr.F === 24 ? sOf(e) : 1 - sOf(e); flyEye.set(_e1.z - 3, _e1.y, -4 - _e1.x); flySig = S.sig; eyeOf(tr.F === 24 ? tr.SA : tr.SB, _d); flyB.set(_d.z - 3, _d.y, -4 - _d.x); eyeOf(tr.F === 24 ? tr.SB : tr.SA, _d); flyS.set(_d.z - 3, _d.y, -4 - _d.x); };
+  let flyK = 1, flySig = 1; const flyEye = new V3(), flyB = new V3(), flyS = new V3();   // flyK：0＝浜、1＝桜島の裏の海（地図の上の進み）。月の場所と大きさはこれで決まる。flyEye：目の場所（浜の局所）
+  FX["24>80"] = { dur: 1400, hop: 0, flat: true, linear: true, keepItems: [24], cam: ridge(5, 9.5, e => e * e) };
+  FX["80>81"] = { dur: 1500, hop: 0, flat: true };
+  FX["81>82"] = { dur: 1400, hop: 0, flat: true, cam: ridge(8, 8, e => 1 - (1 - e) * (1 - e)) };
+  // 82>83：砂の山の、カメラを向いた斜面へまっすぐ寄り切る（斜面の手前 約0.1m。砂にも水にも入らない）。目の場所から世界の置き方を逆算する
   const P1 = 20 * RAD, DL = 0.085, RT = 0.237, HT = 0.15 * 0.8;   // 寄り切ったときの見下ろし・斜面までの距離・狙う斜面の半径と高さ（波で少し低くなったあと）
   const hN = Math.hypot(CAM82[0] - MT[0], CAM82[1] - MT[1]), TG = [MT[0], 0.03 + HT, MT[1] + (CAM82[1] - MT[1]) / hN * RT];
   const EYE1 = L(TG[0], TG[1] + Math.sin(P1) * DL, TG[2] + Math.cos(P1) * DL);
@@ -231,25 +244,24 @@ export function buildCmxB(w, A) {
   let dirty = false;
   w.idles.push(t => {
     const tr = w.tr, key = tr ? tr.F + ">" + tr.T : "", u = w.u ?? 0, id = w.id;
-    let f80 = 1, f82 = 1, fD = 1, fX = 1, wv = 0, moonOn = 0, act = true, lit = 0;
-    if (key === "24>80") { f80 = u; f82 = 0; fD = 0; fX = 0; moonOn = 1; }
-    else if (key === "80>81") { f82 = 0; fD = outCubic(u); fX = 0; moonOn = 1; }
-    else if (key === "81>82") { f82 = u; fX = u * u; moonOn = 1; lit = smooth((u - 0.5) / 0.5); }
+    let fD = 1, fX = 1, wv = 0, moonOn = 0, act = true, lit = 0, k = 1, fly = false;   // k：月の場所（0＝浜で見えていた所、1＝630 のうしろ）
+    if (key === "24>80") { fD = 0; fX = 0; k = flyK; fly = true; }
+    else if (key === "80>81") { fD = outCubic(u); fX = 0; }
+    else if (key === "81>82") { fX = smooth(u / 0.5); k = flyK; fly = true; lit = smooth((u - 0.5) / 0.5); }
     else if (key === "82>83") { wv = u < UC ? smooth(u / 0.34) : 0; moonOn = u < UC ? 1 : 0; lit = u < UC ? 1 : 0; }
     else if (tr) { act = tr.F === 83 || tr.T === 83; }
-    else if (id === 80) { f82 = 0; fD = 0; fX = 0; moonOn = 1; } else if (id === 81) { f82 = 0; fX = 0; moonOn = 1; } else if (id === 82) { moonOn = 1; lit = 1; } else if (id !== 83) act = false;
-    if (!act) { if (dirty) { dirty = false; if (moon) { moon.position.x = MOON0.x; moon.position.z = MOON0.z; } const p = w.pres[24]; w.pres[24] = NaN; w.setP(24, p ?? 0); } return; }
+    else if (id === 80) { fD = 0; fX = 0; } else if (id === 81) { fX = 0; } else if (id === 82) { moonOn = 1; lit = 1; } else if (id !== 83) act = false;
+    if (!act) { if (dirty) { dirty = false; const p = w.pres[24]; w.pres[24] = NaN; w.setP(24, p ?? 0); } return; }
     dirty = true;
-    setLans(f80, f82, t);
-    // 月とおわりの浜のちょうちん（24 の持ち物）を借りる
-    if (moon) { const k = smooth((f80 - 0.12) / 0.75) * (1 - smooth(f82 / 0.5)); moon.visible = moonOn > 0; moon.position.lerpVectors(MOON0, MOON1, k); moon.scale.lerpVectors(MS0, MS1, k); }
-    const own = key === "24>80" && u < 0.004; for (const l of lans24) l.visible = own;
-    if (own) { m4.makeScale(0, 0, 0); for (let i = 0; i < n24; i++) { lanM.setMatrixAt(i, m4); haloM.setMatrixAt(i, m4); } }
+    if (gLan.visible) setLans(t);
+    // 月：05・06 とその行き帰りは、裏の海の月（moonB）。浜の月（24 の持ち物）は 07 のあいだだけ借りる
+    if (fly) setMoon(k, flyEye, flySig, flyB, flyS); else if (gSky.visible && w.S) { eyeOf(w.S, _e0); flyS.set(_e0.z - 3, _e0.y, -4 - _e0.x); setMoon(1, flyS, w.S.sig, flyS, flyS); }
+    { const fade = fly ? smooth((77 - Math.hypot(flyEye.x - NX, flyEye.y - NY, flyEye.z - NZ) / flySig) / 22) : 1; for (const q of mats) q[0].opacity = q[1] * fade; rig.visible = fade > 0; }
+    if (moon) { moon.visible = moonOn > 0; moon.scale.copy(MS0); }
     // ドローンと横断幕（右から来て、630 の下で止まる。来るあいだは前のめり。07 へ降りるあいだに、そのまま左へ飛び去る）
-    rig.visible = moonOn > 0;   // 08 では砂の幕の裏で片づける（全景や 09 への遷移に写り込ませない）
-    const sp = 1 - fD; rig.position.x = BX + 45 * sp - 60 * fX; rig.position.y = BY + 0.06 * Math.sin(TAU * t / 3.3) + 1.2 * sp * sp;
+    if (gSky.visible) { const sp = 1 - fD; rig.position.x = BX + 45 * sp - 90 * fX; rig.position.y = BY + 0.04 * Math.sin(TAU * t / 3.3) + 1.2 * sp * sp + 3 * fX;
     cloth.rotation.x = 0.035 * Math.sin(TAU * t / 2.7);
-    drones.forEach((d, i) => { d.rotation.z = (fD > 0 ? 0.32 * sp : 0) + 0.3 * Math.sin(PI * Math.min(1, fX * 1.6)); d.position.y = d.userData.y0 + 0.03 * Math.sin(TAU * t / 1.9 + i * 2); d.userData.rot.forEach((q, j) => { q.rotation.y = t * 38 * (j % 2 ? 1 : -1); }); });
+    drones.forEach((d, i) => { d.rotation.z = (fD > 0 ? 0.32 * sp : 0) + 0.3 * Math.sin(PI * Math.min(1, fX * 1.6)); d.position.y = d.userData.y0 + 0.03 * Math.sin(TAU * t / 1.9 + i * 2); d.userData.rot.forEach((q, j) => { q.rotation.y = t * 38 * (j % 2 ? 1 : -1); }); }); }
     // 波と灯り
     if (gShore.visible) { setWave(t, wv); mount.scale.y = 1 - 0.2 * smooth((wv - 0.55) / 0.45);
       const fl = key === "82>83" && u < UC ? smooth((pushV(u) - 0.45) / 0.55) : 0, mm = mount.userData.mat;   // 寄り切るにつれて、山の面は灯りの陰影が消えて1色の砂になる（その色のまま、砂の面に替わる）
