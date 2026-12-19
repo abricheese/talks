@@ -21,7 +21,7 @@ export function buildCmxC(w, A) {
   for (const id of [84, 85, 86, 87, 88]) { const c = CAM[id], s = c[3]; A(id, L(c[0], c[1] - EYH * s, c[2] - EYZ * s), TH, "yatai", { ux: id === 84 ? 0.26 : 0, hz: -3.6, sig: s, sway: id === 87 ? 0.6 : 1 }); }
 
   const g0 = w.place(OX, 0, OZ, TH, { r: 220, only: [84, 85, 86, 87, 88] }), g = grp(g0, 0, GY, 0);
-  const st = { b: 0, push: 0, part: 0, lamp: 0.12, shell: 0, fuse: 0, fw: 0, fwPh: null, t13: -99 };   // 動く物の状態（遷移の fx が書き、止まっているときはページから決める）
+  const st = { pap: 0, b: 0, push: 0, part: 0, lamp: 0.12, shell: 0, fuse: 0, fw: 0, fwPh: null, t13: -99 };   // 動く物の状態（遷移の fx が書き、止まっているときはページから決める）
 
   // ---- 砂の浜（地面とちらつかないよう少し上。厚みのある板）
   { const sm = new THREE.MeshStandardMaterial({ color: "#8f866e", roughness: 1, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -73,7 +73,7 @@ export function buildCmxC(w, A) {
   sign("front", "前にいる人", "話し相手のClaude", -0.75, 1.72, 0.45, [0.35, 1.62, 0.45], [1.22, 1.55, -0.62]);
   sign("back", "後ろにいる人", "作業スレッドのClaude", 1.2, 3.3, -2.5, [1.2, 2.97, -2.5], [1.2, 1.72, -2.5]);
   w.idles.push((t, W) => { const tr = W.tr; let a = 0;
-    if (!tr) a = W.id === 84 ? 1 : 0; else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = smooth((k - 0.35) / 0.5); }
+    if (!tr) a = W.id === 84 ? 1 : 0; else if (tr.T === 84 || tr.F === 84) { const u = W.u ?? 0, k = tr.F === 84 ? 1 - u : u; a = tr.F === 83 ? smooth((k - 0.62) / 0.33) : smooth((k - 0.35) / 0.5); }   /* 08→09 は模型から引くカメラが札のそばを通るので、通りすぎてから濃くする */
     for (const s of signs) { for (const o of s.objs) o.visible = a > 0.003; for (const m of s.mats) m.opacity = a; } });
   // 頼んだ絵（色の板）と、届いた紙きれ
   const board = grp(g); { const cs = ["#ff8a8a", "#8ad0ff", "#ffe08a", "#9aff9a"]; box(board, 0.46, 0.34, 0.016, "#f4f1e8", 0, -0.17, 0); cs.forEach((c, i) => box(board, 0.2, 0.14, 0.02, M(c, { e: 0.35 }), (i % 2 ? 0.105 : -0.105), (i < 2 ? 0.01 : -0.15), 0)); }
@@ -109,7 +109,9 @@ export function buildCmxC(w, A) {
   const c87 = CAM[87], PX = c87[0], PZ = c87[2];
   const part = (dx, dz) => grp(g, PX + dx, BT, PZ - dz);
   // 紙3：手前の列（文字の下の帯）。立体7：右の2列（手前＝桜島・花火玉・鳥居、奥＝柱・輪・ヤシ・ロケット）
-  [[-0.125, 0.56, 0.1], [-0.02, 0.565, -0.04], [0.085, 0.56, -0.12]].forEach((q, i) => { const p = part(q[0], q[1]); p.rotation.y = q[2]; p.rotation.x = -0.12; box(p, 0.09, 0.055, 0.002, "#eef0f6", 0, 0, 0); box(p, 0.05, 0.008, 0.003, ["#e6247d", "#12a5c5", "#f2b632"][i], -0.014, 0.04, 0.001); for (let k = 0; k < 3; k++) box(p, 0.066 - k * 0.01, 0.004, 0.003, "#aab1c2", -0.006 - k * 0.005, 0.028 - k * 0.009, 0.001); box(p, 0.012, 0.02, 0.012, "#8a6a4a", 0, 0, -0.012); });
+  const papers = [[-0.125, 0.56, 0.1], [-0.02, 0.565, -0.04], [0.085, 0.56, -0.12]].map((q, i) => { const p = part(q[0], q[1]); p.rotation.y = q[2]; p.rotation.x = -0.12; box(p, 0.09, 0.055, 0.002, "#eef0f6", 0, 0, 0); box(p, 0.05, 0.008, 0.003, ["#e6247d", "#12a5c5", "#f2b632"][i], -0.014, 0.04, 0.001); for (let k = 0; k < 3; k++) box(p, 0.066 - k * 0.01, 0.004, 0.003, "#aab1c2", -0.006 - k * 0.005, 0.028 - k * 0.009, 0.001); box(p, 0.012, 0.02, 0.012, "#8a6a4a", 0, 0, -0.012); return p; });
+  // 3枚目の紙は、11 までは作業のコマの手元（台の奥）にある。11→12 で台の上をすべって列に並ぶ（カメラはそれを追う）
+  const PAP1 = papers[2].position.clone(), PAP0 = new V3(-1.95, BT, -8.98);
   { let p = part(0.17, 0.63); const m = cone(p, 0.055, 0.075, M("#6a5a52", { flat: true }), 0, 0, 0, 9); m.scale.z = 0.045; cyl(p, 0.062, 0.064, 0.004, "#5f8a55", 0, 0, 0, 16).scale.z = 0.05;
     p = part(0.21, 0.96); cyl(p, 0.016, 0.016, 0.1, M("#e6247d", { rough: 0.5 }), 0, 0, 0, 12);
     p = part(0.29, 0.8); tor(p, 0.045, 0.011, M("#f2b632", { rough: 0.5 }), 0, 0.058, 0, 28);
@@ -131,14 +133,60 @@ export function buildCmxC(w, A) {
     return { pts, pos, dir, R: q[4], T: q[5], ph: q[6] };
   });
 
-  // ---- 08 のちょうちん（B が w.cmxLan83 を置く。無ければ仮のものを 08 の右手前に置く）と、画面を横切るちょうちん（舞台の座標）
-  let fb = null;
-  const lan83 = () => { if (w.cmxLan83) return w.cmxLan83; if (!fb && w.A[83]) { fb = grp(w.W); fb.matrixAutoUpdate = false; fb.userData.l = lantern(fb, 2.9, 0.9, 0, LAN, 0.3); fb.traverse(o => o.layers.enable(2)); } return fb && fb.userData.l; };
-  const carry = grp(w.carry); carry.visible = false;
-  { const m1 = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), new THREE.MeshBasicMaterial({ color: "#ffb347", side: THREE.DoubleSide, toneMapped: false, fog: false })); m1.scale.y = 1.25; carry.add(m1);
-    const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: "#fff1c8", side: THREE.DoubleSide, toneMapped: false, fog: false, transparent: true, opacity: 0.55, depthWrite: false })); m2.scale.y = 1.25; carry.add(m2);
-    for (const sy of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.1, 16), new THREE.MeshBasicMaterial({ color: "#2a2222", toneMapped: false, fog: false })); c.position.y = sy * 1.26; carry.add(c); }
-    carry.traverse(o => o.layers.enable(2)); }
+  // ---- 08 の全景の模型（お客側の台の上）。12/19 本人が選んだ案「全景は屋台の台の上の模型だった」
+  // 上の面は、08 の止まった絵そのもの（08 の見え方で世界を1回描いた絵）を、地形の起伏（桜島）のある面に真上から写したもの。
+  // 模型の真上・画面いっぱいの位置（S0）から見ると 08 の絵とぴったり同じになるので、そこから引くと木のふちと台が入ってくる
+  // 模型は、お客に見えるよう手前へ 35度かたむけて立てかけてある（うしろに支えの板）。真上ではなく、面にまっすぐ向いた位置（S0）から見ると 08 の絵と重なる
+  const MD = { cx: 0.45, zf: -0.05, hb: 0.25, y: 0.9, t: 0.035, b: 0.03, tau: 35 * RAD }, TANV = Math.tan(19 * RAD), XA = new V3(1, 0, 0);
+  const model = grp(g, MD.cx, MD.y, MD.zf), mIn = grp(model, 0, 0, -(MD.hb + MD.b)), topMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false, fog: false }); model.rotation.x = MD.tau;
+  box(g, 0.5, 2 * (MD.hb + MD.b) * Math.sin(MD.tau) - 0.03, 0.03, "#4a3524", MD.cx, MD.y, MD.zf - 2 * (MD.hb + MD.b) * Math.cos(MD.tau) + 0.03);   // 支えの板
+  { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 36; const c = cv.getContext("2d"); c.fillStyle = "#8cc070"; c.fillRect(0, 0, 64, 36); c.fillStyle = "#3f9bd8"; c.fillRect(36, 6, 28, 22); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; topMat.map = t; }   // 絵を描けない表示（描く前）のための仮の色
+  const so83 = w.stateOf.bind(w), asp = () => { const v = w.view; return v && v.aspect ? v.aspect : 16 / 9; };
+  const eyeOf = (S, out) => out.copy(new V3(0, EYH, EYZ)).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig).add(S.p);
+  const SAK = [[0.01, 5.55], [0.75, 5.6], [1.25, 6.0], [1.9, 5.5], [3.0, 3.9], [4.6, 2.2], [6.4, 0.95], [8.2, 0.22], [9.3, 0.0]];
+  const hSak = (x, z) => { const r = Math.hypot(x - 15, (z - 3) / 0.92); if (r >= 9.3) return 0; for (let i = 1; i < SAK.length; i++) if (r <= SAK[i][0]) return lerp(SAK[i - 1][1], SAK[i][1], (r - SAK[i - 1][0]) / (SAK[i][0] - SAK[i - 1][0])); return 0; };
+  let mKey = "", rt = null, cam83 = null; const c0 = new V3(0, EYH, EYZ - MD.hb / TANV), _q = new V3(), _ce = new V3(), _m = new V3();
+  // 画面の点（-1..1）→ 08 の舞台の座標での地面の点。カメラがあればその見え方そのもの（左右にずれた投影でも合う）、無ければ真ん中の決まりの見え方で
+  const buildModel = () => { const a = asp(), cam = cam83, key = a.toFixed(4) + (cam ? "|" + cam.projectionMatrix.elements.map(v => v.toFixed(4)).join(",") + "|" + cam.matrixWorld.elements.map(v => v.toFixed(3)).join(",") : ""); if (key === mKey) return; mKey = key;
+    for (const o of [...mIn.children]) { mIn.remove(o); if (o.geometry) o.geometry.dispose(); }
+    if (cam) { cam.updateMatrixWorld(true); w.holder.updateMatrixWorld(true); w.holder.worldToLocal(cam.getWorldPosition(_ce)); } else _ce.set(0, EYH, EYZ);
+    const ce = _ce.clone(), R = so83(83), sg = R.sig;
+    const gnd = (sx, sy, out) => { if (cam) { w.holder.worldToLocal(out.set(sx, sy, 0.5).unproject(cam)); } else out.set(sx * a * TANV * 1, EYH + sy * TANV * 1, EYZ - 1); out.sub(ce); const t = (R.o.z - ce.z) / out.z; return out.multiplyScalar(t).add(ce); };
+    const prj = (q, out) => { if (cam) { w.holder.localToWorld(out.copy(q)).project(cam); return out; } const f = 1 / (EYZ - q.z); return out.set(q.x * f / (a * TANV), (q.y - EYH) * f / TANV, 0); };
+    const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(c => gnd(c[0], c[1], new V3())), x0 = Math.min(...cs.map(c => c.x)), x1 = Math.max(...cs.map(c => c.x)), y0 = Math.min(...cs.map(c => c.y)), y1 = Math.max(...cs.map(c => c.y));
+    const lam = 2 * MD.hb / (y1 - y0), hw = (x1 - x0) * lam / 2, hb = MD.hb, mid = new V3((x0 + x1) / 2, (y0 + y1) / 2, R.o.z); c0.copy(mid).sub(ce).multiplyScalar(lam).add(ce);
+    const NX = 112, NZ = 64, pos = [], uv = [], idx = [];
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { gnd(-1 + 2 * i / NX, -1 + 2 * j / NZ, _q); const X = R.p.x + (_q.y - R.o.y) * sg, Z = R.p.z + (_q.x - R.o.x) * sg; _q.z += hSak(X, Z) / sg;
+      _m.copy(_q).sub(ce).multiplyScalar(lam).add(ce).sub(c0); pos.push(_m.x, MD.t + _m.z, -_m.y); prj(_q, _m); uv.push(0.5 + 0.5 * _m.x, 0.5 + 0.5 * _m.y); }
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const p0 = j * (NX + 1) + i, p1 = p0 + NX + 1; idx.push(p0, p0 + 1, p1, p0 + 1, p1 + 1, p1); }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
+    const top = new THREE.Mesh(ge, topMat); top.castShadow = top.receiveShadow = false; top.frustumCulled = false; mIn.add(top);
+    const WD = "#6a4a30", b = MD.b; box(mIn, 2 * hw + 2 * b, MD.t - 0.004, 2 * hb + 2 * b, "#4a3524", 0, 0, 0);   // 土台と、木のふち（内側のへりが、S0 の画面のへりに重なる）
+    for (const sz of [-1, 1]) box(mIn, 2 * hw + 2 * b, MD.t + 0.012, b, WD, 0, 0, sz * (hb + b / 2)); for (const sx of [-1, 1]) box(mIn, b, MD.t + 0.012, 2 * hb, WD, sx * (hw + b / 2), 0, 0);
+    mIn.traverse(o => o.layers.enable(2)); };
+  // 模型の面にまっすぐ向いた・画面いっぱいの見え方（08 の絵とぴったり重なる）
+  const S0of = SB => { buildModel(); const pc = new V3(0, MD.t, -(MD.hb + MD.b)).applyAxisAngle(XA, MD.tau).add(model.position); return { p: L(pc.x, pc.y, pc.z), yaw: TH * RAD, pitch: PI / 2 - MD.tau, sig: 1, o: c0.clone(), hz: SB.hz, sway: 0 }; };
+  // 08 の止まった絵を、模型の上の面に描く（つなぎの始めに1回）
+  const snap = (renderer, camera) => {   // 模型の形は S0 を決めたとき（同じコマのカメラの位置）に作ってある。カメラはゆっくり漂うので、ここでは作り直さない
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2()), wd = Math.min(2048, Math.max(256, Math.round(size.x))), ht = Math.max(2, Math.round(wd * size.y / size.x));
+    if (!rt || rt.width !== wd || rt.height !== ht) { if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(wd, ht, { type: THREE.HalfFloatType }); rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter; topMat.map = rt.texture; topMat.needsUpdate = true; }
+    let scene = w.root; while (scene.parent) scene = scene.parent;
+    const keepM = w.W.matrix.clone(), mood = { ...w.mood }, keepC = [w.mood.topC.clone(), w.mood.horC.clone(), w.mood.landC.clone(), w.mood.seaC.clone(), w.mood.sunC.clone()];
+    const R = so83(83), mi = MOODS[w.A[83].mood], pv = w.pres[83];
+    w._pid = 83; w.apply(R, 0); w._pid = null; w.applyMood(mi, mi, 0); const hc = w.homeM.color.clone(); if (w.homeCol) w.homeCol(R.sig);
+    g0.visible = false; if (w.cmxHide83) w.cmxHide83();
+    const fc = scene.fog && scene.fog.color.clone(), fd = scene.fog && scene.fog.density; if (scene.fog) { scene.fog.color.copy(w.mood.horC); scene.fog.density = w.mood.fog * (w.fogWorld ? R.sig : 1); }
+    const mask = camera.layers.mask, prev = renderer.getRenderTarget(), bg = scene.background;
+    camera.layers.set(2); scene.background = null; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+    renderer.setRenderTarget(prev); camera.layers.mask = mask; scene.background = bg; w.homeM.color.copy(hc);
+    if (scene.fog) { scene.fog.color.copy(fc); scene.fog.density = fd; }
+    w.W.matrix.copy(keepM); w.W.matrixWorldNeedsUpdate = true;
+    Object.assign(w.mood, mood); w.mood.topC.copy(keepC[0]); w.mood.horC.copy(keepC[1]); w.mood.landC.copy(keepC[2]); w.mood.seaC.copy(keepC[3]); w.mood.sunC.copy(keepC[4]);
+    const D = w.dome.material.uniforms; D.top.value.copy(keepC[0]); D.hor.value.copy(keepC[1]);
+    w.refreshMood(); };
+  { const pp0 = w.portalPass.bind(w); w.portalPass = (renderer, camera, ...rest) => { cam83 = camera; pp0(renderer, camera, ...rest); const tr = w.tr;
+      if (tr && tr.F === 83 && tr.T === 84 && !tr._snap) { tr._snap = true; try { if (tr._S0) { mKey = ""; buildModel(); tr._S0.o.copy(c0); }   /* このコマのカメラの位置で模型の形を合わせ直す（カメラはゆっくり漂っている） */ snap(renderer, camera); } catch (e) { console.warn("snap83", e); } } }; }
+  buildModel();
   const HIDE = [[-4, -30], [13, -13], [-20, -22], [-8, -13]];   // 屋台のまわりに重なる XR Kaigi の場所（受賞の舞台・部屋など）は、屋台のページのあいだ描かない
   const others = () => w.places.filter(pl => pl.g !== g0 && HIDE.some(q => Math.abs(pl.g.position.x - q[0]) < 0.01 && Math.abs(pl.g.position.z - q[1]) < 0.01));
   const only83 = () => w.places.filter(pl => pl.g !== g0 && pl.only && pl.only.includes(83) && !pl.only.includes(84));
@@ -147,12 +195,10 @@ export function buildCmxC(w, A) {
   // ---- 毎フレーム：状態から物を置く
   w.idles.push((t, W) => {
     const tr = W.tr, id = W.id, mine = id >= 84 && id <= 88;
-    if (fb) { const on = !tr && id === 83 || !!tr && tr.F === 83 && tr.T === 84 && (W.u ?? 0) < 0.5; fb.visible = on; if (on) { fb.matrix.copy(W.matOf(tr ? tr.SA : W.stateOf(83), new THREE.Matrix4())).invert(); fb.matrixWorldNeedsUpdate = true; } }
-    else if (!w.cmxLan83 && w.A[83] && id >= 82 && id <= 84) lan83();
-    if (!tr) { const l = w.cmxLan83 || (fb && fb.userData.l); if (l) l.visible = true;
-      st.b = id >= 85 ? 1 : 0; st.push = id >= 85 ? 1 : 0; st.part = 0; st.lamp = id >= 86 ? 1 : 0.12; st.shell = id >= 88 ? 1 : 0; st.fuse = 0; st.fw = id === 88 ? 1 : 0; st.fwPh = null; }
+    if (!tr) {
+      st.pap = id >= 87 ? 1 : 0; st.b = id >= 85 ? 1 : 0; st.push = id >= 85 ? 1 : 0; st.part = 0; st.lamp = id >= 86 ? 1 : 0.12; st.shell = id >= 88 ? 1 : 0; st.fuse = 0; st.fw = id === 88 ? 1 : 0; st.fwPh = null; }
     if (!g0.visible) return;
-    const view = (!tr && mine) || (!!tr && tr.F >= 84 && tr.T <= 88) || (!!tr && tr.F === 83 && tr.T === 84 && (W.u ?? 0) >= 0.5);
+    const view = (!tr && mine) || (!!tr && tr.F >= 84 && tr.T <= 88) || (!!tr && tr.F === 83 && tr.T === 84);
     if (view) for (const pl of others()) pl.g.visible = false;
     // 軒と道のちょうちんは、ゆっくり揺れる（切れ目のない往復）
     eave.forEach((l, i) => { l.rotation.z = 0.07 * Math.sin(TAU * t / 3.6 + i * 0.9); });
@@ -168,6 +214,7 @@ export function buildCmxC(w, A) {
     for (const n of noren) { const q = st.part * n.near; n.pv.rotation.z = n.dir * 1.2 * q; n.pv.rotation.x = 0.5 * q + (n.i >= 6 ? 0.46 * pk : n.i === 5 ? 0.12 * pk : 0) + 0.02 * Math.sin(TAU * t / 5 + n.i); }
     // 受け取る係と作業のコマ：小さく体を振って作業
     recv.rotation.y = PI + 0.25 * Math.sin(TAU * t / 5.2); workers.forEach((k, i) => { k.rotation.x = 0.07 + 0.05 * Math.sin(TAU * t / 2.2 + i * 2); k.rotation.y = 0.3 * Math.sin(TAU * t / 4.4 + i); });
+    { const k = st.pap, e2 = k * k * (3 - 2 * k); papers[2].position.lerpVectors(PAP0, PAP1, e2); workers[1].rotation.x += 0.3 * Math.sin(PI * clamp01(k * 1.4)); }
     workL.intensity = 12 * st.lamp; lampB.material.emissiveIntensity = 0.25 + 1.75 * st.lamp;
     // 花火玉：導火線の火花 → 光の筋になって上がる
     { const s = st.shell, up = smooth(s / 0.82), fly = s >= 0.02 && s < 0.86; shell.visible = s < 0.02;
@@ -182,31 +229,31 @@ export function buildCmxC(w, A) {
   });
 
   // ================================================================ つなぎ
-  // 08→09 ちょうちんが画面を横切る（1.0秒）：08 の右手前のちょうちんが右から左へ画面を覆い、覆った瞬間に場面が替わる（カメラの長い移動は見せない）
-  FX["83>84"] = { dur: 1000, hop: 0, linear: 1, flat: 1, m0: 0.497, m1: 0.006, uiWorld: 1, uiFade: [0.52, 0.62, 0.38, 0.48], keepDur: true,
-    cam: (S, e, W, tr) => { const B = e >= 0.5 ? tr.SB : tr.SA; S.p.copy(B.p); S.yaw = B.yaw; S.pitch = B.pitch; S.sig = B.sig; S.o.copy(B.o); S.hz = B.hz; S.sway = B.sway; },
-    fx: (u, W, tr, end) => {
-      const cut = u >= 0.5, L83 = lan83();
-      W.ppS = [cut ? tr.SB : tr.SA]; W.setP(83, cut ? 0 : 1); W.setP(84, cut ? 1 : 0);
-      g0.visible = cut; if (cut) for (const pl of only83()) pl.g.visible = false;
-      const on = !end && u > 0.001 && u < 0.9; carry.visible = on; if (L83) L83.visible = !(u > 0.001);
-      if (!on) return;
-      // はじめの位置と大きさは、08 のちょうちんそのもの（舞台の座標に直す）
-      _p.set(2.9, 0.9, 0); _s.setScalar(0.3);
-      if (L83 && !cut) { W.W.updateMatrixWorld(true); const body = L83.isMesh ? L83 : (L83.children[0] || L83); L83.getWorldPosition(_p); W.holder.worldToLocal(_p); body.getWorldScale(_s); W.holder.getWorldScale(_hs); _s.multiplyScalar(1 / (_hs.x || 1)); if (!(_s.x > 0.03 && _s.x < 3)) _s.setScalar(0.3); tr._l0 = [_p.clone(), _s.x]; }
-      else if (tr._l0) { _p.copy(tr._l0[0]); _s.setScalar(tr._l0[1]); }
-      const k = inOut(clamp01(u / 0.4)), x1 = 1.5;
-      if (u < 0.4) carry.position.set(lerp(_p.x, x1, k), lerp(_p.y, EYH, k), lerp(_p.z, EYZ - 0.75, k)); else carry.position.set(x1 - (u - 0.4) * 15 - Math.max(0, u - 0.6) * 10, EYH, EYZ - 0.75);
-      carry.scale.setScalar(lerp(_s.x, 1.3, k));
-    } };
+  // 08→09 全景は屋台の台の上の模型だった（1.5秒）：08 の絵は、動き出した瞬間に「台の上の模型を真上から画面いっぱいに見た絵」に替わる（同じ絵なので切れ目は見えない）。
+  // そこから引くと木のふち・台・店番が入ってきて、向きを起こしながら 09 の屋台の正面に着く。08 の文字と登壇者は模型の側に置いたまま、一緒に小さくなって薄れる
+  const _e0 = new V3(), _e1 = new V3(), _ec = new V3(), _ee = new V3(), _dd = new V3(), BACK = new V3(0, 0, 1).applyAxisAngle(YA, TH * RAD);
+  FX["83>84"] = { dur: 1500, hop: 0, linear: 1, flat: 1, m0: 0, m1: 0.02, uiWorld: 1, uiFade: [0.86, 0.99, 0.05, 0.4], keepDur: true,
+    cam: (S, e, W, tr) => { const B = tr.SB; if (!tr._S0) { tr._S0 = S0of(B); tr._SA0 = tr.SA; tr.SA = tr._S0; } const A0 = tr._S0;
+      eyeOf(A0, _e0); eyeOf(B, _e1); _ec.copy(_e0).addScaledVector(BACK, 0.32 * _dd.copy(_e1).sub(_e0).dot(BACK)); _ec.y = _e0.y + 0.12;   /* はじめはまっすぐ手前へ引く（軒のちょうちんのあいだ・札の右を通る） */
+      const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
+      const lk = v => Math.atan2(v.y - A0.p.y, Math.max(1e-5, _dd.copy(v).sub(A0.p).dot(BACK))), look = Math.max(0, A0.pitch + lk(_ee) - lk(_e0));   // 模型を見つづける見下ろしの角度（はじめは S0 の角度そのもの）   // 模型を見つづける見下ろしの角度（真上の 90度から）
+      S.yaw = B.yaw; S.pitch = lerp(Math.min(A0.pitch, look), B.pitch, smooth((q - 0.3) / 0.7)); S.sig = 1; S.o.copy(A0.o).lerp(B.o, q); S.hz = B.hz; S.sway = 0;
+      _dd.set(0, EYH, EYZ).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw); S.p.copy(_ee).sub(_dd); },
+    fx: (u, W, tr, end) => { if (end) return; if (tr._S0) W.ppS = [tr._S0, tr.SB];
+      for (const pl of only83()) pl.g.visible = false; for (const pl of others()) pl.g.visible = false; if (W.cmxHide83) W.cmxHide83(); g0.visible = true; } };
   // 09→10 頼んだ絵がのれんの向こうで縮む（1.0秒）：カメラは板を追って少し寄るだけ
   FX["84>85"] = { dur: 1000, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.38, 0.72, 0.05, 0.36], keepDur: true, fx: (u, W, tr, end) => { st.b = end ? Math.round(u) : clamp01(u / 0.92); st.push = end ? Math.round(u) : smooth((u - 0.8) / 0.2); } };
   // 10→11 のれんを分けて裏へ（1.2秒）：布が左右に開き、そのあいだをまっすぐ進む。裏の作業灯は、くぐるあいだに明るくなる
   FX["85>86"] = { dur: 1200, hop: 0, linear: 1, flat: 1, uiWorld: 1, uiFade: [0.6, 0.9, 0.04, 0.3], keepDur: true,
     cam: (S, e) => { S.p.y -= 0.2 * smooth(e / 0.5) * (1 - smooth((e - 0.8) / 0.2)); },   /* 軒のちょうちんの下とのれんを、少しかがんでくぐる（ちょうちんの下すれすれを通っていた） */
     fx: (u, W, tr, end) => { st.part = end ? 0 : smooth((u - 0.1) / 0.32) * (1 - smooth((u - 0.86) / 0.14)); st.lamp = end ? (u > 0.5 ? 1 : 0.12) : lerp(0.12, 1, smooth((u - 0.35) / 0.4)); } };
-  // 11→12 作業台の上へ小さくなる（1.2秒）：台の天板へ降りながら寄る
-  FX["86>87"] = { dur: 1200, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.35, 0.7, 0.06, 0.38], keepDur: true };
+  // 11→12（12/19 作り直し。08→09 の模型と同じ「大きさが変わる」動きにしない）：作業のコマが仕上げた紙を台の上へすべらせ、カメラはその紙を追う（1.2秒）。
+  // 先に台の高さまで下り、台の上を低くすべるように進んで、紙が列に並ぶ所で止まる
+  FX["86>87"] = { dur: 1200, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.35, 0.7, 0.06, 0.38], keepDur: true,
+    cam: (S, e, W, tr) => { eyeOf(tr.SA, _e0); eyeOf(tr.SB, _e1); _ec.copy(_e0).lerp(_e1, 0.42); _ec.y = _e1.y + 0.08 * (_e0.y - _e1.y);
+      const q = e, gq = 1 - q; _ee.set(gq * gq * _e0.x + 2 * gq * q * _ec.x + q * q * _e1.x, gq * gq * _e0.y + 2 * gq * q * _ec.y + q * q * _e1.y, gq * gq * _e0.z + 2 * gq * q * _ec.z + q * q * _e1.z);
+      _dd.set(0, EYH, EYZ).sub(S.o).applyAxisAngle(XA, -S.pitch).applyAxisAngle(YA, S.yaw).multiplyScalar(S.sig); S.p.copy(_ee).sub(_dd); },
+    fx: (u, W, tr, end) => { st.pap = end ? Math.round(u) : smooth((u - 0.05) / 0.8); } };
   // 12→13 花火玉がもう一度上がる（1.5秒）：導火線に火花 → 元の大きさへまっすぐ引くと、屋台越しに光の筋が上がり、ひらく
   FX["87>88"] = { dur: 1500, hop: 0, flat: 1, uiWorld: 1, uiFade: [0.86, 0.98, 0.45, 0.75], keepDur: true, fx: (u, W, tr, end) => {   // uiFade：13 の文字とQRは、引いていくカメラのうしろから大きく入ってこないよう、置き場所の近くまで引いてから濃くなる
     if (end) { st.fuse = 0; st.shell = u > 0.5 ? 1 : 0; st.fw = u > 0.5 ? 1 : 0; st.fwPh = null; if (u > 0.5) st.t13 = W.now / 1000; return; }
