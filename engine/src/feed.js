@@ -3,7 +3,7 @@ import { relayBase } from "./sync.js";
 import { deck, params, tagText } from "./common.js";
 
 // この講演のハッシュタグを全部含む投稿だけ（イベント全体の投稿は出さない）
-const ours = p => deck.hashtags.every(t => (p.text || "").toLowerCase().includes("#" + t.toLowerCase()));
+const ours = p => (deck.feedTags || deck.hashtags).every(t => (p.text || "").toLowerCase().includes("#" + t.toLowerCase()));
 // うまく取れないときは「使えない」と知らせて、画面からは消してもらう。
 
 // sample: 取れないときに隠さず見本の投稿を出す（調整中の確認用。本番は content.js の xSampleWhenDown を false に）

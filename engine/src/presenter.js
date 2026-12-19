@@ -335,7 +335,7 @@ async function startMirrorApp() {
 // 見るもの：Macの中継が動いていて、この講演を知っている版か／この画面・投影・Auraが公開中の最新の版か
 const MY_V = String(window.__V || "");
 let latestV = "", relayState = "", auraV = "", auraVAt = 0;
-const RELAY_NEED = "20261219";
+const RELAY_NEED = "202612191355";
 async function preflight() {
   if (ART || location.protocol === "file:") return;
   if (MY_V && MY_V !== "dev") {
