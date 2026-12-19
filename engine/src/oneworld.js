@@ -279,6 +279,13 @@ export class OneWorld {
         return m.copy(this.fullMat(this.stateOf(id), this.swK ?? 0, _m)).invert().premultiply(this.W.matrix);
       }
     }
+    const tr0 = this.tr;
+    // 12/19 本人「3ページ目の自己紹介のところも空間にあらかじめ UI 配置しといて、そこにこうカメラがアニメーションで移動する」：表紙の板が崩れるつなぎ（0→1、deck.coverUnder）では、
+    // 行き先の文字と写真を行き先の立ち位置に置いたまま（世界と一緒に動く）、カメラがそこへ寄っていく。戻るときは同じ動きの逆
+    if (tr0 && tr0.F === 0 && tr0.T !== 0 && tr0.kT != null && idx === tr0.kT && typeof window !== "undefined" && window.DECK && window.DECK.coverUnder) {
+      if (!this._um) this._um = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
+      return this._um[2].copy(this.fullMat(tr0.SB, this.swK ?? 0, _m)).invert().premultiply(this.W.matrix);
+    }
     const tr = this.tr; if (!tr || !this.uiIn() || tr.kF == null) return null;
     if (idx !== tr.kF && idx !== tr.kT) return null;
     const id = idx === tr.kF ? tr.F : tr.T;
