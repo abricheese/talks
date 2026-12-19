@@ -327,9 +327,11 @@ function mirrorWarn() {
   const live = Boolean(window.__mirrorStreamLive());
   let projOk = null; try { if (projWin && !projWin.closed && projWin.__mirrorShared) projOk = Boolean(projWin.__mirrorShared()); } catch { projOk = null; }
   // 投影の画面が開いていれば、投影が映像を持っているかで決める（発表者画面だけが持っていても帯を出す）。開いていなければ、ここで選んであれば出さない
-  const show = projOk === null ? !live : !projOk;
+  let frozenNow = false; try { frozenNow = Boolean(projWin && !projWin.closed && projWin.__mirrorFrozen && projWin.__mirrorFrozen()); } catch { frozenNow = false; }
+  const show = frozenNow || (projOk === null ? !live : !projOk);
   const b = w.querySelector("b"); if (b && warnDefault === null) warnDefault = b.textContent;
-  if (b) b.textContent = live && projOk === false ? "Auraのミラーリング：投影画面にAuraの映像が渡っていません（投影画面でVを押して選び直す）" : warnDefault;
+  let frozen = false; try { frozen = Boolean(projWin && !projWin.closed && projWin.__mirrorFrozen && projWin.__mirrorFrozen()); } catch { frozen = false; }
+  if (b) b.textContent = frozen ? "Auraのミラーリング：Aura Mirror の映像が止まっています（Aura Mirror を起動し直して、選び直す）" : live && projOk === false ? "Auraのミラーリング：投影画面にAuraの映像が渡っていません（投影画面でVを押して選び直す）" : warnDefault;
   w.hidden = !show;
 }
 let mirrorBusy = false;

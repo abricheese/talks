@@ -259,7 +259,9 @@ function setMirrorStream(s) {
   if (cap.stream && cap.stream !== s) { try { cap.stream.getTracks().forEach(t => t.stop()); } catch { /* ほかの画面の持ち物 */ } }
   const tr = s && s.getVideoTracks ? s.getVideoTracks()[0] : null;
   if (!tr || tr.readyState === "ended") { cap.stream = null; v.srcObject = null; v.hidden = true; if (pick) pick.hidden = false; return false; }
-  cap.stream = s; v.srcObject = s; v.hidden = false; if (pick) pick.hidden = true;
+  cap.stream = s; v.srcObject = s; v.hidden = false; if (pick) pick.hidden = true; cap.frameAt = performance.now(); cap.frozen = false;
+  // 12/19 本番「AURAのミラーリングがフリーズして大変だった」：映像のコマが届いた時刻を覚えておき、止まったら気づけるようにする
+  if (v.requestVideoFrameCallback && !v.__rvfc) { v.__rvfc = true; const tick = () => { cap.frameAt = performance.now(); v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); }
   const p = v.play(); if (p && p.catch) p.catch(() => {});
   const end = () => { if (cap.stream === s) setMirrorStream(null); };
   tr.addEventListener("ended", end); s.addEventListener && s.addEventListener("inactive", end);
@@ -267,6 +269,11 @@ function setMirrorStream(s) {
 }
 window.__setMirrorStream = setMirrorStream;
 window.__mirrorShared = () => Boolean(cap.stream);   // 発表者画面が「Aura の画面を取り込んでいるか」を見る
+window.__mirrorFrozen = () => Boolean(cap.stream && cap.frozen);
+// 12/19：取り込んだ映像が 4 秒コマ落ちしたら止まったとみなし、発表者画面の黄色い帯で知らせる（投影の映像は切り替えない。見誤りで本番の映像を消さないため）
+setInterval(() => { const v = $("#mirror video"); if (!v || !cap.stream || !v.requestVideoFrameCallback) return;
+  const fz = performance.now() - (cap.frameAt || 0) > 4000;
+  if (fz !== Boolean(cap.frozen)) { cap.frozen = fz; console.warn("Aura Mirror の映像が" + (fz ? "止まった" : "戻った"), new Date().toISOString()); } }, 500);
 // 12/19：発表者画面に 0.5 秒ごとに名乗り、発表者画面が Aura の映像を持っていて、こちらがまだ持っていなければ取りに行く（どちらを読み込み直しても渡る）
 setInterval(() => { let o = null; try { o = window.opener; if (!o || o.closed) return; o.__projectorHello && o.__projectorHello(window);
   if (!cap.stream && o.__mirrorStreamLive) { const st = o.__mirrorStreamLive(); if (st) setMirrorStream(st); } } catch { /* 発表者画面が読み込み中 */ } }, 500);

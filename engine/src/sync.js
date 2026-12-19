@@ -189,7 +189,7 @@ export function createLink({ base, role, key, onMessage, onState }) {
       const ch = channels[obj.type === "frame" ? (channels.frame ? "frame" : "pose") : obj.type === "pose" ? "pose" : "deck"];
       if (!ch || ch.readyState !== "open") return false;
       // 速さが大事なもの（頭の位置・スクリーンの画像）は、詰まっていたら古いのを溜めずに捨てる（溜めると遅れて止まって見える）
-      if (fast && ch.bufferedAmount > (obj.type === "frame" ? 120000 : 32000)) return true;
+      if (fast && ch.bufferedAmount > (obj.type === "frame" ? 120000 : 32000)) return obj.type !== "frame";   // 画像は「送れなかった」と返して有線に回す
       try { ch.send(JSON.stringify(obj)); return true; } catch { return false; }
     },
     get open() { return Boolean(channels.deck && channels.deck.readyState === "open"); },

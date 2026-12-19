@@ -160,9 +160,10 @@ export function createBus({ role, key, onGo, onMessage, onStatus }) {
     // Mac⇄Aura（WebRTC と有線の両方。届かなければ false）
     remote(msg) {
       msg.from = me; msg.id = id();
-      const viaLink = Boolean(link && link.send(msg));
-      // スクリーンの画像は大きいので、WebRTC がつながっていれば有線では送らない。
-      // 頭と手の位置は小さいので両方で送る（WebRTC が詰まっていても有線で届いて、ミラーが止まらない。2回目は受け側で捨てる）
+      // 12/19 本番「AURAに映るMacの映像がフリーズ」：スクリーンの画像は、有線（USB）がつながっていれば有線だけで送る（会場の Wi-Fi で WebRTC が詰まると止まって見えるため）。
+      // 有線がないときだけ WebRTC。頭と手の位置は小さいので両方で送る（2回目は受け側で捨てる）
+      const lanFirst = msg.type === "frame" && lan && lan.open && Date.now() - (status.lanAura || 0) < 10000;   // Aura が有線で届いているときだけ
+      const viaLink = Boolean(!lanFirst && link && link.send(msg));
       const viaLan = Boolean(lan && !(viaLink && msg.type === "frame") && lan.send(msg));
       return viaLink || viaLan;
     },
