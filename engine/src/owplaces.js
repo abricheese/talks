@@ -301,16 +301,14 @@ export function buildPlaces(w, A) {
       return { pts, pos, dir, T: 3.4 + i * 0.7, ph: i * 0.33 };
     });
     w.idles.push(t => fw.forEach(f => { if (!f.pts.visible) return; const ph = (t / f.T + f.ph) % 1, R = 3.2 * (1 - Math.pow(1 - ph, 3)); f.dir.forEach((d, j) => { f.pos[j * 3] = d.x * R; f.pos[j * 3 + 1] = d.y * R - ph * ph * 1.2; f.pos[j * 3 + 2] = d.z * R; }); f.pts.geometry.attributes.position.needsUpdate = true; f.pts.material.opacity = Math.sin(PI * Math.pow(ph, 0.6)); }));
-    const moon = sph(g, 2.6, M("#fff3c8", { basic: true, nofog: true }), -21, 16, -46); w.item(24, moon);
-    const lans = [...Array(low ? 5 : 9)].map((_, i) => { const l = keepY(lantern(g, -1 + (i * 2.3) % 12, 1.4 + (i * 0.7) % 2.6, -5 - (i * 1.9) % 9, "#ffb347", 0.14)); w.item(24, l, 0.1 + i * 0.05); w.item(23, grp(null)); return l; });
-    w.idles.push(t => lans.forEach((l, i) => { if (l.visible) bob(l, t, 0.25, 6 + (i % 4), i); }));
-    w.end24Moon = moon; w.end24Lans = lans;   // 12/19 版の 05（owcmxB.js）が、この月とちょうちんを 630 に組む
+    // 12/19 本人「25からもう夜なんだからあらかじめ月は上がっとくべき」：月は夜の空にはじめからある（締め・おわりと、12/19 版の 05〜07）。昇る動きはしない。夜になるにつれて見えてくる（空の星と同じ濃さ）
+    const moon = sph(g, 2.6, M("#fff3c8", { basic: true, nofog: true }).clone(), -21, 16, -46); moon.material.transparent = true; w.item(24, grp(null)); w.item(23, grp(null));
+    { const NIGHT = [23, 24, 80, 81, 82]; w.idles.push(() => { const tr = w.tr, id = w._pid ?? w.id, k = Math.min(1, w.dome.material.uniforms.star.value); moon.visible = k > 0.01 && (NIGHT.includes(id) || (!!tr && (NIGHT.includes(tr.F) || NIGHT.includes(tr.T)))); moon.material.opacity = k; }); }
     A(23, new V3(-4, 0, 3), -90, "night", { hz: -3.6 });
-    // 12/1 本人：おわり（24）は締め（23）と同じ立ち位置。カメラは動かず、まわりの世界だけが変わる（花火が終わって静かな夜になり、桜島のうしろから大きな月がのぼり、ちょうちんが浮かび上がる）
+    // 12/1 本人：おわり（24）は締め（23）と同じ立ち位置。カメラは動かず、まわりの世界だけが変わる（花火が終わって静かな夜になる。12/19：月ははじめから空にあり、ちょうちんは置かない）
     A(24, new V3(-4, 0, -9.5), -90, "night", { hz: -3.6 });   // 12/1 本人：浜にそって真横へ12.5m（切り抜きが片側から出ていってから、反対側から次が入る）
-    w.end24 = 1;
-    w.idles.push(() => { const k = w.end24; moon.position.y = 16 - (1 - k) * 20; lans.forEach(l => { l.position.y -= (1 - k) * 3.2; }); fw.forEach(f => { f.pts.material.opacity *= w.fw23 ?? 1; }); });
-    w.FX["23>24"] = { dur: 2400, hop: 0, in0: 0, fx: (u, W, tr, end) => { w.end24 = end ? 1 : smooth((u - 0.25) / 0.75); w.fw23 = end ? 1 : 1 - smooth(u / 0.45); } };
+    w.idles.push(() => { fw.forEach(f => { f.pts.material.opacity *= w.fw23 ?? 1; }); });
+    w.FX["23>24"] = { dur: 2400, hop: 0, in0: 0, fx: (u, W, tr, end) => { w.fw23 = end ? 1 : 1 - smooth(u / 0.45); } };
   }
 
   // ================================================================ 桜島のふもと（20 さくらじまハウス）。同じ桜島のすぐ下
